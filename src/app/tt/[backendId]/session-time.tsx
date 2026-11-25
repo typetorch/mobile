@@ -2,7 +2,7 @@
  * Session time (web pages/SessionTime.tsx): Creator Hub's Performance > Session time "Explore" view from our own events
  * (query `session-time`). Follows the filter bar's range; per step the average length of the sessions that ended in it
  * (or started), in total and per device, playtime, playtime per player and sessions; the summary vs the period before, a
- * length histogram and the per-step table. Smoothing is a centered rolling average done here. The web's URL parameters
+ * length histogram, the first-play bounce rate by device (features/typetorch/first-play-bounce) and the per-step table. Smoothing is a centered rolling average done here. The web's URL parameters
  * (`metric`, `split`, `total`, `bucket`, `smooth`, `by`, `merge`) live in the route.
  */
 import { useMemo } from "react";
@@ -14,6 +14,7 @@ import type { Filters, SessionTimeBucket, SessionTimeResult, SessionTimeSummary 
 import { StatGrid, Txt } from "@/components/ui";
 import { BarChart, Legend, LineChart, type ChartSeries } from "@/charts/LineChart";
 import { InfoStat, Picker } from "@/features/typetorch/analytics-bits";
+import { FirstPlayBounce } from "@/features/typetorch/first-play-bounce";
 import { Note, Panel, QueryState } from "@/features/typetorch/bits";
 import { FilterBar, useTTAnalytics, useTTFilters } from "@/features/typetorch/filters";
 import { TTScreen } from "@/features/typetorch/screen";
@@ -181,6 +182,7 @@ function SessionTime({ backendId }: { backendId: string }) {
 					)}
 				</QueryState>
 			</Panel>
+			<FirstPlayBounce backendId={backendId} />
 			<Panel title="Session lengths" note="Sessions counted in the range, by length.">
 				<QueryState q={q} isEmpty={(r) => r.summary.sessions === 0} empty="No sessions ended in this range.">
 					{(r) => <Histogram r={r} />}
