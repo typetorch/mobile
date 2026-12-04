@@ -1,5 +1,5 @@
 /**
- * Settings → Notifications: per signed-in backend, the CCU milestone pushes (with a test) and the live watch; and the
+ * Settings → Notifications: per signed-in backend, the CCU milestone and alert pushes (with a test) and the live watch; and the
  * phone settings that keep them working on Xiaomi / HyperOS and other battery-strict phones.
  */
 import { useState } from "react";
@@ -10,7 +10,7 @@ import { liveAvailable, setWatching, useWatching } from "@/features/live/watch";
 import { useAccounts, type BackendAccount } from "@/store/accounts";
 import { space, useTheme } from "@/theme";
 
-import { PushNotSetUp, setMilestones, usePushPrefs } from "./push";
+import { PushNotSetUp, setAlerts, setMilestones, usePushPrefs } from "./push";
 
 function Toggle({ value, onChange, disabled }: { value: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
 	const p = useTheme();
@@ -22,13 +22,14 @@ function BackendNotifications({ account }: { account: BackendAccount }) {
 	const { backendApi } = useAccounts();
 	const prefs = usePushPrefs();
 	const watching = useWatching();
-	const [busy, setBusy] = useState<"" | "push" | "test" | "watch">("");
+	const [busy, setBusy] = useState<"" | "push" | "alerts" | "test" | "watch">("");
 	const [problem, setProblem] = useState<string | null>(null);
 	const api = backendApi(account.id);
 	const on = !!prefs[account.id]?.on;
+	const alertsOn = !!prefs[account.id]?.alerts;
 	const watched = watching.includes(account.id);
 
-	const run = async (what: "push" | "test" | "watch", work: () => Promise<void>) => {
+	const run = async (what: "push" | "alerts" | "test" | "watch", work: () => Promise<void>) => {
 		setBusy(what);
 		setProblem(null);
 		try {
@@ -53,7 +54,14 @@ function BackendNotifications({ account }: { account: BackendAccount }) {
 				</View>
 				<Toggle value={on} disabled={!api || account.signedOut || busy !== ""} onChange={(v) => api && void run("push", () => setMilestones(account, api, v))} />
 			</View>
-			{on && api ? (
+			<View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
+				<View style={{ flex: 1 }}>
+					<Txt>Alerts</Txt>
+					<Txt variant="small">A push when a deploy brings a UI problem players hit (seen in recorded sessions)</Txt>
+				</View>
+				<Toggle value={alertsOn} disabled={!api || account.signedOut || busy !== ""} onChange={(v) => api && void run("alerts", () => setAlerts(account, api, v))} />
+			</View>
+			{(on || alertsOn) && api ? (
 				<Button
 					title="Send a test push"
 					small
@@ -93,7 +101,7 @@ function BackendNotifications({ account }: { account: BackendAccount }) {
 
 export function NotificationsSection() {
 	const { backends } = useAccounts();
-	if (!backends.length) return <Txt variant="small">Connect a TypeTorch backend to get milestone pushes, the live watch and widgets.</Txt>;
+	if (!backends.length) return <Txt variant="small">Connect a TypeTorch backend to get milestone and alert pushes, the live watch and widgets.</Txt>;
 	return (
 		<View style={{ gap: space.sm }}>
 			{backends.map((b) => (

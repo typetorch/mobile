@@ -322,7 +322,9 @@ export function createApi(options: ApiOptions) {
 		/** Live CCU, servers, today's peak, the last `minutes` per minute and the last hour's sessions (docs/PUSH_WATCH_WIDGETS.md). */
 		mobileLive: (minutes = 30, signal?: AbortSignal) => get<MobileLive>(`/v1/mobile/live${qs({ minutes })}`, signal),
 		/** Registers this phone's Expo push token for this mobile token (one registration per token; a refresh needs a new one). */
-		pushRegister: (token: string, milestones: boolean, signal?: AbortSignal) => post<{ ok: true; milestones: boolean }>("/v1/mobile/push", { token, milestones }, signal),
+		// `alerts` only when on: a backend from before alert pushes refuses the key (400)
+		pushRegister: (token: string, milestones: boolean, alerts = false, signal?: AbortSignal) =>
+			post<{ ok: true; milestones: boolean; alerts?: boolean }>("/v1/mobile/push", alerts ? { token, milestones, alerts } : { token, milestones }, signal),
 		pushUnregister: (signal?: AbortSignal) => request<{ ok: true }>("/v1/mobile/push", { method: "DELETE", ...(signal ? { signal } : {}) }),
 		/** One test push to this phone (409 not_registered when it has no registration). */
 		pushTest: (signal?: AbortSignal) => post<{ ok: true; ticket?: { status: string; message?: string } }>("/v1/mobile/push/test", {}, signal),
