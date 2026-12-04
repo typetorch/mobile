@@ -2,7 +2,7 @@
  * One player (the web's player detail under the Players list): Roblox headshot and names (GET /v1/identity/<pid>/profile),
  * the range's numbers, funnel progress, then Spending, Playtime, Sessions (query `player-stats`), Timeline (`timeline` +
  * `player-graph`, with each session's join data `jd`), Errors (GET /v1/players/<pid>/errors), Feedback (query
- * `feedback-list` with the pid) and, for owners, Notifications (GET /v1/notify/user?pid=).
+ * `feedback-list` with the pid), Bans (GET /v1/players/<pid>/bans: Roblox bans, current and history) and, for owners, Notifications (GET /v1/notify/user?pid=).
  */
 import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
@@ -13,6 +13,7 @@ import type { Facet, PlayerErrorKind, PlayerStatsResult, TimelineEvent, Timeline
 import { BarChart, type ChartPoint } from "@/charts/LineChart";
 import { Badge, Button, Card, Chips, EmptyState, Icon, List, Segmented, Skeleton, Txt } from "@/components/ui";
 import { openSessionReplay } from "@/features/recordings/links";
+import { BanBadge, BansView, usePlayerBans } from "@/features/typetorch/bans";
 import { CopyButton, EventItem, FunnelBar, FunnelStepList, Note, Panel, ProductName, productKindLabel, QueryState } from "@/features/typetorch/bits";
 import { ProductId, ProductKind } from "@/features/typetorch/cards";
 import { EventTable } from "@/features/typetorch/event-table";
@@ -31,7 +32,7 @@ import type { ErrorParams } from "@/api/backend";
 import type { Filters } from "@/api/tt/types";
 import { space, useTheme } from "@/theme";
 
-type PlayerView = "spending" | "playtime" | "sessions" | "timeline" | "errors" | "feedback" | "notifications";
+type PlayerView = "spending" | "playtime" | "sessions" | "timeline" | "errors" | "feedback" | "bans" | "notifications";
 type Show = "chart" | "table";
 
 const VIEWS: { value: PlayerView; label: string }[] = [
@@ -41,6 +42,7 @@ const VIEWS: { value: PlayerView; label: string }[] = [
 	{ value: "timeline", label: "Timeline" },
 	{ value: "errors", label: "Errors" },
 	{ value: "feedback", label: "Feedback" },
+	{ value: "bans", label: "Bans" },
 	{ value: "notifications", label: "Notifications" },
 ];
 
@@ -99,9 +101,11 @@ function Player({ backendId, pid, owner }: { backendId: string; pid: string; own
 				<PlayerFunnels backendId={backendId} pid={pid} />
 			</Panel>
 			<Chips options={views} value={view} onChange={setView} />
-			{stats.data?.window.clamped && view !== "timeline" && view !== "errors" && view !== "feedback" && view !== "notifications" ? <Note>The range is longer than 400 days: these numbers cover its last 400.</Note> : null}
+			{stats.data?.window.clamped && view !== "timeline" && view !== "errors" && view !== "feedback" && view !== "bans" && view !== "notifications" ? <Note>The range is longer than 400 days: these numbers cover its last 400.</Note> : null}
 			{view === "notifications" && owner ? (
 				<NotificationsView backendId={backendId} pid={pid} />
+			) : view === "bans" ? (
+				<BansView backendId={backendId} pid={pid} />
 			) : view === "feedback" ? (
 				<FeedbackView backendId={backendId} pid={pid} />
 			) : view === "errors" ? (
@@ -140,6 +144,7 @@ function ProfileCard({ backendId, pid, stats }: { backendId: string; pid: string
 	const p = useTheme();
 	const { state } = useTTFilters(backendId);
 	const profile = useTTQuery(backendId, ["player-profile", pid], (api, s) => api.playerProfile(pid, s), { retry: false, staleTime: 5 * 60_000 });
+	const bans = usePlayerBans(backendId, pid);
 	const d = profile.data;
 	const uid = d?.linked ? d.uid : undefined;
 	const title = d?.displayName ?? d?.name ?? (uid !== undefined ? `UserId ${uid}` : "Player");
@@ -166,6 +171,7 @@ function ProfileCard({ backendId, pid, stats }: { backendId: string; pid: string
 					{profile.isPending ? <Skeleton width="60%" height={18} /> : <Txt variant="h3">{title}</Txt>}
 					{d?.name ? <Txt variant="muted">@{d.name}</Txt> : null}
 					{note ? <Badge label={note} /> : null}
+					<BanBadge bans={bans.data} />
 					<Txt variant="small">Date range: {describeRange(state)}</Txt>
 				</View>
 			</View>
