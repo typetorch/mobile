@@ -8,7 +8,7 @@ import { useEffect, useState } from "react";
 import { View } from "react-native";
 
 import { createApi } from "@/api/backend";
-import { deviceLabel, isDevRedirect, isUnencrypted, loginOptions, normalizeBackendUrl, signInWithAdminToken, signInWithBrowser, UNENCRYPTED_HINT, type MobileToken } from "@/api/backend-auth";
+import { deviceLabel, isDevRedirect, parseAccess, isUnencrypted, loginOptions, normalizeBackendUrl, signInWithAdminToken, signInWithBrowser, UNENCRYPTED_HINT, type MobileToken } from "@/api/backend-auth";
 import { ProjectRow } from "@/components/ProjectRow";
 import { Button, Card, confirm, Field, Icon, List, Screen, Section, Txt } from "@/components/ui";
 import { addProject } from "@/features/project/pins";
@@ -22,6 +22,9 @@ interface Pending {
 	name: string;
 	version?: string;
 	universeId: number | null;
+	/** Plans/38: what the new token may do (undefined on an older backend). */
+	permissions?: string[];
+	groups?: string[];
 }
 
 /** What the backend says about itself with the new token. */
@@ -40,7 +43,16 @@ async function describe(url: string, token: MobileToken): Promise<Pending> {
 	} catch {
 		// older backend without /v1/place
 	}
-	return { url, token, name, version: check.version, universeId: universeId && Number.isFinite(universeId) ? universeId : null };
+	const access = parseAccess(check);
+	return {
+		url,
+		token,
+		name,
+		version: check.version,
+		universeId: universeId && Number.isFinite(universeId) ? universeId : null,
+		...(access.permissions ? { permissions: access.permissions } : {}),
+		...(access.groups ? { groups: access.groups } : {}),
+	};
 }
 
 export default function ConnectBackend() {
@@ -91,19 +103,20 @@ export default function ConnectBackend() {
 	async function finish(next: Pending) {
 		// A connected backend's game goes on the Projects list.
 		if (next.universeId) addProject(next.universeId);
+		const access = { permissions: next.permissions, groups: next.groups };
 		if (existing) {
 			// One write: a separate updateBackend after this would build on the list from before the token changed.
-			await replaceToken(existing.id, next.token, !existing.universeId && next.universeId ? { universeId: next.universeId } : {});
+			await replaceToken(existing.id, next.token, { ...access, ...(!existing.universeId && next.universeId ? { universeId: next.universeId } : {}) });
 			router.replace(`/tt/${existing.id}`);
 			return;
 		}
 		const dup = backends.find((b) => b.url === next.url);
 		if (dup) {
-			await replaceToken(dup.id, next.token);
+			await replaceToken(dup.id, next.token, access);
 			router.replace(`/tt/${dup.id}`);
 			return;
 		}
-		const account = await addBackend(next.url, next.token, { name: next.name, universeId: next.universeId, version: next.version });
+		const account = await addBackend(next.url, next.token, { name: next.name, universeId: next.universeId, version: next.version, ...access });
 		router.replace(`/tt/${account.id}`);
 	}
 

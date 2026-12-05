@@ -20,7 +20,9 @@
  *        signs out, this one too
  *   SSE streams (/v1/fleet/stream, /v1/live) close once the token is revoked; the reopen's 401 signs the backend out.
  *   GET  <backend>/v1/auth/check -> always game: { universeId|null, label|null }; a 401 says mobileLogin: true|false
- *        (whether browser sign-in exists); with a mobile token: mobile: { id, expiresAt }
+ *        (whether browser sign-in exists); with a mobile token: mobile: { id, expiresAt }. Plans/38 (alias
+ *        /v1/auth/me): permissions: string[], groups: string[] (a token follows its user's current membership, so the app
+ *        re-reads them whenever a backend's screen opens); older backends send only the role.
  *   Any route, dead token: 401 { code: "mobile_token_dead", reason } -> the backend shows as signed out.
  *
  * Redirect URIs: the backend allows typetorch://... only, unless it sets TYPETORCH_MOBILE_DEV_REDIRECTS=on (then
@@ -157,6 +159,21 @@ function toMs(value: unknown): number | null {
 
 function role(value: unknown): AuthRole {
 	return value === "admin" || value === "game" ? value : "web";
+}
+
+export interface Access {
+	role: AuthRole;
+	/** undefined: a backend from before permissions (plans/38): the role decides. */
+	permissions: string[] | undefined;
+	groups: string[] | undefined;
+}
+
+const strings = (value: unknown): string[] | undefined => (Array.isArray(value) ? value.filter((v): v is string => typeof v === "string") : undefined);
+
+/** Who the token is on the backend, from GET /v1/auth/check (= /v1/auth/me): the role, and on newer backends the permissions and groups. */
+export function parseAccess(body: unknown): Access {
+	const b = (body ?? {}) as Record<string, unknown>;
+	return { role: role(b.role), permissions: strings(b.permissions), groups: strings(b.groups) };
 }
 
 /** The token answer, read tolerantly (expiresAt as ms, seconds or ISO). */

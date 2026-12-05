@@ -1,4 +1,3 @@
-import { useQuery } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { View } from "react-native";
 
@@ -8,6 +7,8 @@ import { Badge, Button, Dot, EmptyState, Icon, List, Row, Screen, Section, Txt }
 import { daysLeft } from "@/lib/format";
 import { useAccounts } from "@/store/accounts";
 import { useTheme } from "@/theme";
+import { useAccessSync } from "@/features/typetorch/access";
+import { accessLabel, isReadOnly } from "@/features/typetorch/roles";
 
 function host(url: string): string {
 	return url.replace(/^https?:\/\//, "");
@@ -15,9 +16,8 @@ function host(url: string): string {
 
 function BackendRow({ b }: { b: BackendAccount }) {
 	const p = useTheme();
-	const { backendApi } = useAccounts();
-	const api = backendApi(b.id);
-	const check = useQuery({ queryKey: ["tt", b.id, "check"], queryFn: ({ signal }) => (api as NonNullable<typeof api>).authCheck(signal), enabled: !!api && !b.signedOut, staleTime: 60_000 });
+	// The same auth check the backend's screens make: it also keeps the account's permissions current (plans/38).
+	const check = useAccessSync(b);
 	const left = daysLeft(b.expiresAt);
 	const tone = b.signedOut || check.error ? "critical" : check.data ? "good" : "muted";
 	return (
@@ -35,7 +35,7 @@ function BackendRow({ b }: { b: BackendAccount }) {
 					<Txt style={{ fontWeight: "600", flexShrink: 1 }} numberOfLines={1}>
 						{b.name}
 					</Txt>
-					<Badge label={b.role} tone={b.role === "admin" ? "brand" : "muted"} />
+					<Badge label={accessLabel(b)} tone={isReadOnly(b) ? "muted" : "brand"} />
 					{isUnencrypted(b.url) ? <Badge label="not encrypted" tone="warning" /> : null}
 				</View>
 			}

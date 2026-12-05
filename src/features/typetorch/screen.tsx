@@ -17,6 +17,7 @@ import { Button, EmptyState, Icon, Screen } from "@/components/ui";
 import { useAccounts, useBackend, type BackendAccount } from "@/store/accounts";
 import { useTheme } from "@/theme";
 
+import { useAccessSync } from "./access";
 import { SignedOutNotice } from "./components";
 import { FILTER_KEYS, hasFilterParams, readFilters, refreshFilterNow, setTTFilters } from "./filters";
 import { GameBar, headerLine } from "@/features/project/game-nav";
@@ -157,6 +158,8 @@ export function TTScreen({
 	const theme = useTheme();
 	const inGame = !!account?.universeId;
 	useLinkFilters(backendId, !!account);
+	// The token follows its user's membership: re-read the permissions when a backend's screen opens (plans/38).
+	useAccessSync(account);
 	// A screen opening moves the filter bar's "now" forward (when a minute has passed), so "1 h" means the last hour.
 	useEffect(() => {
 		if (backendId) refreshFilterNow(backendId, 60_000);
