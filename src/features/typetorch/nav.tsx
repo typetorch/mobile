@@ -19,6 +19,7 @@ import { useAccounts, type BackendAccount } from "@/store/accounts";
 import { radius, space, useTheme } from "@/theme";
 
 import { pageHref, TT_PAGES, visiblePages } from "./pages";
+import { accessLabel } from "./roles";
 import { Sheet, SheetItem } from "./sheet";
 
 // Where am I -----------------------------------------------------------------------------------------------------------
@@ -226,7 +227,7 @@ function Drawer({ open, onClose, title, subtitle, icon, groups, active }: { open
 function TTSidebar({ account, open, onClose }: { account: BackendAccount; open: boolean; onClose(): void }) {
 	const p = useTheme();
 	const { key } = useCurrentPage();
-	const groups: NavGroup[] = visiblePages(account.role === "admin").map((g) => ({
+	const groups: NavGroup[] = visiblePages(account).map((g) => ({
 		id: g.id,
 		label: g.label,
 		items: g.pages.map((page) => ({ key: page.key, title: page.title, icon: page.icon, href: pageHref(account.id, page.key), disabled: page.status !== "ready" })),
@@ -248,7 +249,7 @@ function TTSidebar({ account, open, onClose }: { account: BackendAccount; open: 
 			open={open}
 			onClose={onClose}
 			title={account.name}
-			subtitle={`${account.url.replace(/^https?:\/\//, "")} · ${account.role === "admin" ? "owner" : "read-only"}`}
+			subtitle={`${account.url.replace(/^https?:\/\//, "")} · ${accessLabel(account)}`}
 			icon={<Icon name="flame" size={20} color={p.brand} />}
 			groups={groups}
 			active={key}

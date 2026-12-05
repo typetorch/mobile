@@ -15,6 +15,7 @@ import { Sheet } from "@/features/typetorch/sheet";
 import { DataTable, type DataColumn } from "@/features/typetorch/table";
 import { usePageParams } from "@/features/typetorch/view-link";
 import { compactJson, fmtAgo, fmtInt, fmtTime } from "@/lib/format";
+import { can } from "@/features/typetorch/roles";
 import { useBackend } from "@/store/accounts";
 import { space, useTheme, type Tone } from "@/theme";
 
@@ -49,7 +50,7 @@ function auditSummary(e: Pick<AuditEntry, "action" | "details">): string {
 }
 
 export default function AuditScreen() {
-	return <TTScreen title="Audit log">{({ backendId, account }) => (account.role === "admin" ? <Audit backendId={backendId} /> : <EmptyState icon="lock-closed-outline" title="Owners only" body="The audit log is for the backend's owners (the admin role)." />)}</TTScreen>;
+	return <TTScreen title="Audit log">{({ backendId, account }) => (can(account, "sensitive:read") ? <Audit backendId={backendId} /> : <EmptyState icon="lock-closed-outline" title="Owners only" body="The audit log needs the sensitive:read permission (owners have it)." />)}</TTScreen>;
 }
 
 function Audit({ backendId }: { backendId: string }) {

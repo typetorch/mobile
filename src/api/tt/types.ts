@@ -2097,11 +2097,50 @@ export type AuthUser = { kind: "token" } | { kind: "roblox"; userId: number; nam
 /** "admin" reads and manages; "web" is read-only (a Roblox viewer); "game" is the API key (no explorer). */
 export type AuthRole = "admin" | "web" | "game";
 
+/** A backend permission (plans/38, the backend's server/permissions.ts). A newer backend may name others: kept as strings. */
+export type Permission =
+	| "ingest:write"
+	| "identity:resolve"
+	| "players:read"
+	| "explorer:read"
+	| "analytics:sql"
+	| "sensitive:read"
+	| "settings:write"
+	| "experiments:write"
+	| "notify:manage"
+	| "maps:manage"
+	| "queries:write"
+	| "fleet:debug"
+	| "data:manage"
+	| "access:manage";
+
+/** What each permission allows, in plain words (the backend's PERMISSION_INFO). */
+export const PERMISSION_INFO: Record<Permission, string> = {
+	"ingest:write": "Send game data (what game servers do).",
+	"identity:resolve": "Look up which Roblox UserId a player id belongs to, and back.",
+	"players:read": "Read one player's support rows by Roblox UserId.",
+	"explorer:read": "See the dashboard: analytics, recordings, errors, servers, maps, experiments, live events.",
+	"analytics:sql": "Run read-only SQL on the analytics tables (Query, saved-query runs).",
+	"sensitive:read": "See owner-only details: server IPs, private ban reasons, per-player notification views, settings, storage, the audit log.",
+	"settings:write": "Change the runtime settings, alert rules, error drop rules; acknowledge alerts.",
+	"experiments:write": "Change experiments and schedule or cancel live events.",
+	"notify:manage": "Run push notifications: config, kinds, keys, test sends and sends.",
+	"maps:manage": "Export maps and animations, override map geometry.",
+	"queries:write": "Create, edit and delete saved queries.",
+	"fleet:debug": "Debug game servers: watch one, send it commands, its streams and the live map.",
+	"data:manage": "Manage the data: erasure, backfill, exports, backups, the migration, backend stats.",
+	"access:manage": "Manage who gets in: keys, groups, members, devices, other people's app sessions.",
+};
+
 export interface AuthInfo {
 	ok: true;
 	role: AuthRole;
 	/** "cookie" = an explorer session; "bearer" = a token in the request (the dev proxy adds one). */
 	via: "bearer" | "cookie";
+	/** Plans/38: what the caller may do (absent on a backend from before permissions: the role decides). */
+	permissions?: string[];
+	/** Plans/38: the caller's groups (admin, viewer, analyst, custom ones). */
+	groups?: string[];
 	user?: AuthUser;
 	version?: string;
 	/** The TypeTorch Dashboard (the typetorch.dev broker's origin), while Sign in with typetorch.dev is on. */

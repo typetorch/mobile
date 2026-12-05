@@ -30,7 +30,7 @@ import { describeRange, isoDate, rangeOnly, useTTAnalytics, useTTFilters, type R
 import { useTTQuery } from "@/features/typetorch/hooks";
 import { attentionItems, healthSentence, NOTIFY_STATUS_KEY, NOTIFY_TABS, OWNER_TABS, StatusDot, TAB_LABELS, type NotifyTab } from "@/features/typetorch/notifications/shared";
 import { FunnelTab, HealthTab, InboxTab, KindsTab, QueueTab, RightNow, SettingsTab, SubscribersTab, useOptinCounts } from "@/features/typetorch/notifications/tabs";
-import { isReadOnly } from "@/features/typetorch/roles";
+import { can } from "@/features/typetorch/roles";
 import { TTScreen } from "@/features/typetorch/screen";
 import { Sheet } from "@/features/typetorch/sheet";
 import { usePageParam, usePageParams } from "@/features/typetorch/view-link";
@@ -120,7 +120,9 @@ export default function NotificationsScreen() {
 
 function Notifications({ backendId, account }: { backendId: string; account: BackendAccount }) {
 	const { state, apiFilters, pending } = useTTFilters(backendId);
-	const readOnly = isReadOnly(account);
+	// Plans/38: the sender (status, settings) needs notify:manage; the per-player views (inbox, subscribers) sensitive:read.
+	const readOnly = !can(account, "notify:manage");
+	const perPlayer = can(account, "sensitive:read");
 	const [kind, setKind] = usePageParam("kind");
 	const [params, setParams] = usePageParams();
 	const options = kind ? { kind } : {};
@@ -136,21 +138,21 @@ function Notifications({ backendId, account }: { backendId: string; account: Bac
 	// A viewer (or an untrusted owner) gets 403: the analytics still show.
 	const forbidden = status.error instanceof ApiError && (status.error.status === 403 || status.error.status === 401);
 	const owner = !readOnly && !forbidden;
-	const counts = useOptinCounts(backendId, owner);
+	const counts = useOptinCounts(backendId, perPlayer);
 	const kinds = [...new Set([...(liveStatus?.kinds.map((k) => k.kind) ?? []), ...(funnel.data?.kinds.map((k) => k.kind).filter(Boolean) ?? [])])].sort();
 	const kindItems = kind && !kinds.includes(kind) ? [kind, ...kinds] : kinds;
 
 	const rawTab = params.tab as NotifyTab | undefined;
-	const fallback: NotifyTab = params.player && owner ? "inbox" : "health";
-	const visible = NOTIFY_TABS.filter((t) => owner || !OWNER_TABS.includes(t));
-	const tab: NotifyTab = rawTab && visible.includes(rawTab) && (rawTab !== "settings" || owner) ? rawTab : fallback;
+	const fallback: NotifyTab = params.player && perPlayer ? "inbox" : "health";
+	const visible = NOTIFY_TABS.filter((t) => !OWNER_TABS.includes(t) || (t === "settings" ? owner : perPlayer));
+	const tab: NotifyTab = rawTab && visible.includes(rawTab) ? rawTab : fallback;
 	const goTab = (next: NotifyTab) => setParams({ tab: next === "health" ? null : next });
 
 	const items = attentionItems({ status: liveStatus, queue: queue.data, optin: optin.data });
 	const queueIssues = items.filter((i) => i.tab === "queue").length;
 	const t = funnel.data?.totals;
 	const today = funnel.data?.daily.find((d) => d.date === isoDate(Date.now()))?.sent ?? 0;
-	const optinCounts = owner ? counts.data : undefined;
+	const optinCounts = perPlayer ? counts.data : undefined;
 
 	return (
 		<>
@@ -223,15 +225,15 @@ function Notifications({ backendId, account }: { backendId: string; account: Bac
 					<FunnelTab funnel={funnel.data} optin={optin.data} />
 				)
 			) : null}
-			{tab === "inbox" && owner ? <InboxTab backendId={backendId} kind={kind} status={liveStatus} /> : null}
-			{tab === "subscribers" && owner ? <SubscribersTab backendId={backendId} /> : null}
+			{tab === "inbox" && perPlayer ? <InboxTab backendId={backendId} kind={kind} status={liveStatus} /> : null}
+			{tab === "subscribers" && perPlayer ? <SubscribersTab backendId={backendId} /> : null}
 			{tab === "kinds" ? (
 				funnel.error ? (
 					<ErrorState error={funnel.error} onRetry={() => void funnel.refetch()} />
 				) : !funnel.data ? (
 					<Skeleton height={240} />
 				) : (
-					<KindsTab backendId={backendId} funnel={funnel.data} queue={queue.data} status={liveStatus} canEdit={owner && Boolean(liveStatus)} />
+					<KindsTab backendId={backendId} funnel={funnel.data} queue={queue.data} status={liveStatus} canEdit={owner && can(account, "settings:write") && Boolean(liveStatus)} />
 				)
 			) : null}
 			{tab === "queue" ? queue.error ? <ErrorState error={queue.error} onRetry={() => void queue.refetch()} /> : !queue.data ? <Skeleton height={200} /> : <QueueTab data={queue.data} status={liveStatus} /> : null}

@@ -7,6 +7,7 @@ import { router } from "expo-router";
 import { Pressable, View } from "react-native";
 
 import { Card, Icon, Txt } from "@/components/ui";
+import { useAccessSync } from "@/features/typetorch/access";
 import { pageHref, visiblePages } from "@/features/typetorch/pages";
 import { fmtUsd } from "@/features/project/api/servers";
 import { ctr, useAdReport } from "@/features/project/servers/ad-report";
@@ -21,6 +22,8 @@ const fmtInt = (n: number | null | undefined) => (n === null || n === undefined 
 export function TTPagesGrid({ account }: { account: BackendAccount }) {
 	const p = useTheme();
 	const live = useGameLive(account.id);
+	// The token follows its user's membership: re-read the permissions when the tab opens (plans/38).
+	useAccessSync(account);
 	const h = live.data?.health;
 	const hint: Record<string, { text: string; bad?: boolean } | undefined> = {
 		overview: live.data?.ccu !== undefined ? { text: `${fmtInt(live.data.ccu)} playing` } : undefined,
@@ -33,7 +36,7 @@ export function TTPagesGrid({ account }: { account: BackendAccount }) {
 			<Txt variant="small">
 				{account.name} · {account.url.replace(/^https?:\/\//, "")}
 			</Txt>
-			{visiblePages(account.role === "admin").map((g) => (
+			{visiblePages(account).map((g) => (
 				<View key={g.id} style={{ gap: 6 }}>
 					<Txt variant="small" style={{ textTransform: "uppercase", letterSpacing: 0.5 }}>
 						{g.label ?? "Dashboard"}

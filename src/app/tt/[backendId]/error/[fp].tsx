@@ -19,7 +19,7 @@ import { ERROR_WINDOWS, errorWindow } from "@/features/typetorch/errors";
 import { useTTQuery } from "@/features/typetorch/hooks";
 import { chartMarks, DeployMarksToggle, useDeployMarks, useMarkCard } from "@/features/typetorch/marks";
 import { DropRulesSheet, exactRuleFor } from "@/features/typetorch/drop-rules";
-import { isReadOnly } from "@/features/typetorch/roles";
+import { can } from "@/features/typetorch/roles";
 import { TTScreen } from "@/features/typetorch/screen";
 import { DataTable, type DataColumn } from "@/features/typetorch/table";
 import { usePageParam } from "@/features/typetorch/view-link";
@@ -29,7 +29,7 @@ import { useTheme } from "@/theme";
 export default function ErrorScreen() {
 	const { fp } = useLocalSearchParams<{ fp: string }>();
 	const id = decodeURIComponent(String(fp ?? ""));
-	return <TTScreen title="Error">{({ backendId, account }) => <ErrorKindView backendId={backendId} fp={id} canEdit={!isReadOnly(account)} />}</TTScreen>;
+	return <TTScreen title="Error">{({ backendId, account }) => <ErrorKindView backendId={backendId} fp={id} canEdit={can(account, "settings:write")} />}</TTScreen>;
 }
 
 function ErrorKindView({ backendId, fp, canEdit }: { backendId: string; fp: string; canEdit: boolean }) {

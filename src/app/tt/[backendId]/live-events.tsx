@@ -12,6 +12,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { ScrollView, View } from "react-native";
 
+import { can } from "@/features/typetorch/roles";
 import { useBackend } from "@/store/accounts";
 import { compactJson, fmtAgo, fmtInt, fmtMinutes, fmtNum, fmtPct } from "@/lib/format";
 import {
@@ -63,7 +64,7 @@ export function signedText(s: SignedView): string {
 }
 
 export default function LiveEventsScreen() {
-	return <TTScreen title="Live events">{({ backendId, account }) => <LiveEvents backendId={backendId} canEdit={account.role === "admin"} />}</TTScreen>;
+	return <TTScreen title="Live events">{({ backendId, account }) => <LiveEvents backendId={backendId} canEdit={can(account, "experiments:write")} />}</TTScreen>;
 }
 
 function LiveEvents({ backendId, canEdit }: { backendId: string; canEdit: boolean }) {

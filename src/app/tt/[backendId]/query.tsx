@@ -17,6 +17,7 @@ import { useTTQuery } from "@/features/typetorch/hooks";
 import { TTScreen } from "@/features/typetorch/screen";
 import { usePageParam } from "@/features/typetorch/view-link";
 import { fmtInt, fmtTime } from "@/lib/format";
+import { can } from "@/features/typetorch/roles";
 import { space } from "@/theme";
 
 function parseJson(text: string, what: string): object {
@@ -32,7 +33,7 @@ function parseJson(text: string, what: string): object {
 }
 
 export default function QueryScreen() {
-	return <TTScreen title="Query">{({ backendId, api, account }) => <Query backendId={backendId} api={api} readOnly={account.role !== "admin"} />}</TTScreen>;
+	return <TTScreen title="Query">{({ backendId, api, account }) => <Query backendId={backendId} api={api} readOnly={!can(account, "queries:write")} />}</TTScreen>;
 }
 
 function Query({ backendId, api, readOnly }: { backendId: string; api: Api; readOnly: boolean }) {

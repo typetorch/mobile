@@ -17,6 +17,7 @@ import type { MapLayer } from "@/features/maps/maps";
 import { useTTQuery } from "@/features/typetorch/hooks";
 import { TTScreen } from "@/features/typetorch/screen";
 import { shortId } from "@/lib/format";
+import { can } from "@/features/typetorch/roles";
 import { useBackend } from "@/store/accounts";
 import { space, useTheme } from "@/theme";
 
@@ -41,7 +42,7 @@ export default function ServerMapScreen() {
 	return (
 		<TTScreen title={`Live map ${shortId(j, 4)}`} scroll={false}>
 			{({ backendId, account }) =>
-				account.role === "admin" ? (
+				can(account, "fleet:debug") ? (
 					<ServerMap backendId={backendId} job={j} />
 				) : (
 					<Card style={{ gap: 4 }}>
