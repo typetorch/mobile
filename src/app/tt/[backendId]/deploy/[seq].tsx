@@ -20,13 +20,14 @@ import { TTScreen } from "@/features/typetorch/screen";
 import { DataTable, type DataColumn } from "@/features/typetorch/table";
 import { usePageParam } from "@/features/typetorch/view-link";
 import { fmtAgo, fmtDuration, fmtInt, fmtTime, shortId } from "@/lib/format";
+import { can } from "@/features/typetorch/roles";
 import { useBackend } from "@/store/accounts";
 import { useTheme } from "@/theme";
 
 export default function DeployScreen() {
 	const { seq } = useLocalSearchParams<{ seq: string }>();
 	const n = Number(seq);
-	return <TTScreen title={`Deploy #${n}`}>{({ backendId, account }) => <Deploy backendId={backendId} seq={n} admin={account.role === "admin"} />}</TTScreen>;
+	return <TTScreen title={`Deploy #${n}`}>{({ backendId, account }) => <Deploy backendId={backendId} seq={n} admin={can(account, "settings:write")} />}</TTScreen>;
 }
 
 function Deploy({ backendId, seq, admin }: { backendId: string; seq: number; admin: boolean }) {

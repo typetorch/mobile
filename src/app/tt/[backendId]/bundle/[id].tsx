@@ -13,6 +13,7 @@ import { CopyButton, JsonBlock, Note, Panel } from "@/features/typetorch/bits";
 import { useTTQuery } from "@/features/typetorch/hooks";
 import { TTScreen } from "@/features/typetorch/screen";
 import { fmtBytes, fmtInt, fmtTime, prettyJson, shortId } from "@/lib/format";
+import { can } from "@/features/typetorch/roles";
 import { space, useTheme } from "@/theme";
 
 type Tab = "players" | "server-log" | "player-logs" | "deploy" | "raw";
@@ -20,7 +21,7 @@ type Tab = "players" | "server-log" | "player-logs" | "deploy" | "raw";
 export default function BundleScreen() {
 	const { id } = useLocalSearchParams<{ id: string }>();
 	const bid = String(id ?? "");
-	return <TTScreen title="Debug bundle">{({ backendId, account }) => <Bundle backendId={backendId} id={bid} readOnly={account.role !== "admin"} />}</TTScreen>;
+	return <TTScreen title="Debug bundle">{({ backendId, account }) => <Bundle backendId={backendId} id={bid} readOnly={!can(account, "sensitive:read")} />}</TTScreen>;
 }
 
 function Bundle({ backendId, id, readOnly }: { backendId: string; id: string; readOnly: boolean }) {

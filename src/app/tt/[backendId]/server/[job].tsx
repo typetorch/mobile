@@ -22,7 +22,7 @@ import { errorKindHref } from "@/features/typetorch/errors";
 import { useServerStreams } from "@/features/maps/live-streams";
 import { GeoCredit, HealthBadge, LocationLabel, networkText, ReasonList, reasonLines } from "@/features/typetorch/fleet-bits";
 import { healthTone, useTTQuery } from "@/features/typetorch/hooks";
-import { isReadOnly } from "@/features/typetorch/roles";
+import { can } from "@/features/typetorch/roles";
 import { CONNECTED_GRACE_MS, useRemote, useRemoteRunner, useServerWatch } from "@/features/typetorch/server/remote-debug";
 import { RobloxLogs } from "@/features/typetorch/server/roblox-logs";
 import { DebugContext, ToneText, useFirstFetch, type DebugContextValue } from "@/features/typetorch/server/shared";
@@ -101,7 +101,7 @@ export default function ServerScreen() {
 	const j = decodeURIComponent(String(job ?? ""));
 	return (
 		<TTScreen title={`Server ${shortId(j, 4)}`}>
-			{({ backendId, account }) => <Server key={j} backendId={backendId} job={j} admin={account.role === "admin"} readOnly={isReadOnly(account)} />}
+			{({ backendId, account }) => <Server key={j} backendId={backendId} job={j} admin={can(account, "fleet:debug")} readOnly={!can(account, "fleet:debug")} />}
 		</TTScreen>
 	);
 }

@@ -22,7 +22,7 @@ import { useTTQuery } from "@/features/typetorch/hooks";
 import { chartMarks, DeployMarksToggle, useDeployMarks, useMarkCard } from "@/features/typetorch/marks";
 import { streamLabel, useErrorStream } from "@/features/typetorch/live-feeds";
 import { DropRulesSheet, useDropRules } from "@/features/typetorch/drop-rules";
-import { isReadOnly } from "@/features/typetorch/roles";
+import { can } from "@/features/typetorch/roles";
 import { TTScreen } from "@/features/typetorch/screen";
 import { DataTable, type DataColumn, type SortSpec } from "@/features/typetorch/table";
 import { usePageParam, usePageParams } from "@/features/typetorch/view-link";
@@ -30,7 +30,7 @@ import { compact, fmtAgo, shortId } from "@/lib/format";
 import { useTheme } from "@/theme";
 
 export default function ErrorsScreen() {
-	return <TTScreen title="Errors">{({ backendId, account }) => <Errors backendId={backendId} canEdit={!isReadOnly(account)} />}</TTScreen>;
+	return <TTScreen title="Errors">{({ backendId, account }) => <Errors backendId={backendId} canEdit={can(account, "settings:write")} />}</TTScreen>;
 }
 
 /** The build choices: the builds with errors in the window, plus the picked one when the window no longer has it (a link). */

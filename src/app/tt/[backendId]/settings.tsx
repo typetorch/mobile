@@ -19,6 +19,8 @@ import { TTScreen } from "@/features/typetorch/screen";
 import { BackupCard, CentralLoginSection, MigrationCard } from "@/features/typetorch/settings/cards";
 import { SETTINGS_KEY, SettingsAudit, SettingsForm } from "@/features/typetorch/settings/form";
 import { daysLeft, fmtAgo, fmtDate, fmtInt } from "@/lib/format";
+import { AccessSection } from "@/features/typetorch/settings/access";
+import { accessLabel, can, isReadOnly } from "@/features/typetorch/roles";
 import { useAccounts, type BackendAccount } from "@/store/accounts";
 import { useTheme } from "@/theme";
 
@@ -30,14 +32,16 @@ function BackendSettings({ account }: { account: BackendAccount }) {
 	const p = useTheme();
 	const queryClient = useQueryClient();
 	const { backendToken, removeBackend, replaceToken, updateBackend } = useAccounts();
-	const admin = account.role === "admin";
+	// Plans/38: each part by its permission (an older backend: the admin role holds them all).
+	const sensitive = can(account, "sensitive:read");
+	const manageAccess = can(account, "access:manage");
 	const [ended, setEnded] = useState(false);
 	const [universeText, setUniverseText] = useState(account.universeId ? String(account.universeId) : "");
 	const token = backendToken(account.id) ?? "";
 
 	const health = useTTQuery(account.id, ["health"], (api, s) => api.health(s), { staleTime: 30_000 });
 	const sessions = useTTQuery(account.id, ["mobile-sessions", ended], () => listSessions(account.url, token, account.tokenId, ended), { staleTime: 0 });
-	const settings = useTTQuery(account.id, SETTINGS_KEY, (api, s) => api.settings(s), { enabled: admin, retry: false, staleTime: 0 });
+	const settings = useTTQuery(account.id, SETTINGS_KEY, (api, s) => api.settings(s), { enabled: sensitive, retry: false, staleTime: 0 });
 
 	const revoke = useMutation({
 		mutationFn: (id: string) => revokeSession(account.url, token, id),
@@ -49,7 +53,7 @@ function BackendSettings({ account }: { account: BackendAccount }) {
 		onSuccess: () => updateBackend(account.id, { signedOut: true }),
 	});
 	const refresh = useMutation({
-		mutationFn: async () => replaceToken(account.id, await refreshToken(account.url, token)),
+		mutationFn: async () => replaceToken(account.id, await refreshToken(account.url, token), { permissions: account.permissions, groups: account.groups }),
 		onError: (error) => {
 			if (refreshFailure(error) === "signed_out") void updateBackend(account.id, { signedOut: true });
 		},
@@ -70,7 +74,7 @@ function BackendSettings({ account }: { account: BackendAccount }) {
 			<Section title="This device">
 				<Card>
 					<KV label="Signed in as" value={user && user.kind === "roblox" ? `@${user.name}` : user ? "admin token" : "–"} />
-					<KV label="Role" value={<Badge label={account.role} tone={admin ? "brand" : "muted"} />} />
+					<KV label="Access" value={<Badge label={accessLabel(account)} tone={isReadOnly(account) ? "muted" : "brand"} />} />
 					<KV label="Token" value={`${fmtDate(account.expiresAt)} (${left} d left)`} />
 					<KV label="Session id" value={account.tokenId || "–"} mono />
 					<View style={{ flexDirection: "row", gap: 8, marginTop: 8, flexWrap: "wrap" }}>
@@ -101,7 +105,7 @@ function BackendSettings({ account }: { account: BackendAccount }) {
 				right={<Segmented options={[{ value: 0, label: "Active" }, { value: 1, label: "+ ended" }]} value={ended ? 1 : 0} onChange={(v) => setEnded(v === 1)} style={{ width: 170 }} />}
 			>
 				<Txt variant="muted">
-					{admin ? "Every phone" : "Your phones"} signed in to this backend with the TypeTorch app. A session lasts {sessions.data?.lifetimeDays ?? 60} days and renews itself while the app is used; revoking one signs that phone out at once.
+					{manageAccess ? "Every phone" : "Your phones"} signed in to this backend with the TypeTorch app. A session lasts {sessions.data?.lifetimeDays ?? 60} days and renews itself while the app is used; revoking one signs that phone out at once.
 				</Txt>
 				{sessions.error ? (
 					<ErrorState error={sessions.error} onRetry={() => sessions.refetch()} />
@@ -126,7 +130,7 @@ function BackendSettings({ account }: { account: BackendAccount }) {
 													{s.device ?? "Unknown device"}
 												</Txt>
 												{s.current ? <Badge label="this phone" tone="brand" /> : null}
-												{s.role ? <Badge label={s.role === "admin" ? "admin" : "read-only"} tone={s.role === "admin" ? "brand" : "muted"} /> : null}
+												{s.role ? <Badge label={s.role === "admin" ? "admin" : "limited"} tone={s.role === "admin" ? "brand" : "muted"} /> : null}
 											</View>
 										}
 										subtitle={`${who ? `${who} · ` : ""}made ${fmtAgo(s.createdAt)} · used ${s.lastUsedAt ? fmtAgo(s.lastUsedAt) : "never"} · ${state}`}
@@ -149,7 +153,7 @@ function BackendSettings({ account }: { account: BackendAccount }) {
 							})}
 					</List>
 				)}
-				{admin && sessionCount > 0 ? (
+				{manageAccess && sessionCount > 0 ? (
 					<Button
 						title="Revoke all"
 						small
@@ -192,7 +196,9 @@ function BackendSettings({ account }: { account: BackendAccount }) {
 				)}
 			</Section>
 
-			{admin ? (
+			<AccessSection account={account} />
+
+			{sensitive ? (
 				settings.error ? (
 					<Section title="Runtime settings">
 						<ErrorState error={settings.error} onRetry={() => settings.refetch()} />
@@ -204,11 +210,15 @@ function BackendSettings({ account }: { account: BackendAccount }) {
 				) : (
 					<>
 						<Section title="Runtime settings">
-							<SettingsForm backendId={account.id} data={settings.data} />
+							<SettingsForm backendId={account.id} data={settings.data} canWrite={can(account, "settings:write")} />
 						</Section>
-						{settings.data.centralLogin ? <CentralLoginSection backendId={account.id} info={settings.data.centralLogin} /> : null}
-						<BackupCard backendId={account.id} />
-						<MigrationCard backendId={account.id} />
+						{settings.data.centralLogin && manageAccess ? <CentralLoginSection backendId={account.id} info={settings.data.centralLogin} /> : null}
+						{can(account, "data:manage") ? (
+							<>
+								<BackupCard backendId={account.id} />
+								<MigrationCard backendId={account.id} />
+							</>
+						) : null}
 						<SettingsAudit entries={settings.data.audit} envOnly={settings.data.envOnly} />
 					</>
 				)

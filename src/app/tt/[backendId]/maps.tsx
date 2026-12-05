@@ -46,6 +46,7 @@ import { useTTQuery } from "@/features/typetorch/hooks";
 import { usePageParam } from "@/features/typetorch/view-link";
 import { TTScreen } from "@/features/typetorch/screen";
 import { fmtAgo, fmtBytes, fmtInt, fmtPct } from "@/lib/format";
+import { can } from "@/features/typetorch/roles";
 import { useBackend } from "@/store/accounts";
 import { space, useTheme, type Tone } from "@/theme";
 
@@ -57,7 +58,7 @@ const ALIGN_TEXT: Record<MapInfo["alignment"]["state"], { label: string; tone: T
 };
 
 export default function MapsScreen() {
-	return <TTScreen title="Maps" scroll={false}>{({ backendId, account }) => <Maps backendId={backendId} owner={account.role === "admin"} />}</TTScreen>;
+	return <TTScreen title="Maps" scroll={false}>{({ backendId, account }) => <Maps backendId={backendId} owner={can(account, "maps:manage")} />}</TTScreen>;
 }
 
 function Maps({ backendId, owner }: { backendId: string; owner: boolean }) {

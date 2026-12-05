@@ -161,14 +161,15 @@ function SettingField({
 	);
 }
 
-export function SettingsForm({ backendId, data }: { backendId: string; data: SettingsView }) {
+/** `canWrite`: the session holds settings:write (plans/38); without it the form only shows the values. */
+export function SettingsForm({ backendId, data, canWrite = true }: { backendId: string; data: SettingsView; canWrite?: boolean }) {
 	const p = useTheme();
 	const { api } = useBackend(backendId);
 	const client = useQueryClient();
 	const [draft, setDraft] = useState<Draft>({});
 	const [secret, setSecret] = useState("");
 	const [notice, setNotice] = useState<string | null>(null);
-	const disabled = !data.enabled;
+	const disabled = !data.enabled || !canWrite;
 	const { changes, problems } = buildChanges(data.settings, draft, secret);
 	const dirty = Object.keys(changes).length > 0 || Object.keys(problems).length > 0;
 	const set = (key: string, value: unknown) => {
@@ -331,7 +332,7 @@ export function SettingsForm({ backendId, data }: { backendId: string; data: Set
 		if (setting.kind === "secret" && setting.set)
 			return (
 				<View style={{ gap: 4 }}>
-					<Button title="Send test alert" small icon="send-outline" loading={test.isPending} disabled={test.isPending || webhookPending} onPress={() => test.mutate()} style={{ alignSelf: "flex-start" }} />
+					<Button title="Send test alert" small icon="send-outline" loading={test.isPending} disabled={disabled || test.isPending || webhookPending} onPress={() => test.mutate()} style={{ alignSelf: "flex-start" }} />
 					{webhookPending ? <Txt variant="small">Save first: the test uses the saved webhook.</Txt> : null}
 					{test.isSuccess ? <Txt variant="small">Test alert sent{test.data.status ? ` (HTTP ${test.data.status})` : ""}.</Txt> : null}
 					{test.error ? (
