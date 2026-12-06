@@ -189,7 +189,7 @@ export function SettingsForm({ backendId, data, canWrite = true }: { backendId: 
 			setDraft({});
 			setSecret("");
 			const n = view.changed?.length ?? 0;
-			setNotice(`${n ? `Saved ${plural(n, "setting")}; in effect now.` : "Nothing changed."}${view.sessionsEnded ? ` ${plural(view.sessionsEnded, "browser session")} made with the admin token signed out.` : ""}`);
+			setNotice(`${n ? `Saved ${plural(n, "setting")}; in effect now.` : "Nothing changed."}${view.sessionsEnded ? ` ${plural(view.sessionsEnded, "browser session")} made with an API key signed out.` : ""}`);
 			// Notification kinds, drop rules and alert rules are read elsewhere too.
 			void client.invalidateQueries({ queryKey: ["tt", backendId, "notify"] });
 			void client.invalidateQueries({ queryKey: ["tt", backendId, "drop-rules"] });

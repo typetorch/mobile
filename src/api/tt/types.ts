@@ -2091,8 +2091,21 @@ export interface DiskStatus {
 
 // Sign-in (GET /v1/auth/check) -----------------------------------------------------------------------------------------
 
-/** Who is signed in: the admin token, or a Roblox user (one of the backend's users). */
-export type AuthUser = { kind: "token" } | { kind: "roblox"; userId: number; name: string; displayName?: string; avatar?: string; login?: "typetorch.dev" };
+/**
+ * Who is signed in: a Roblox user (one of the backend's users), or an API key. Older backends say { kind: "token" } for
+ * their env admin key; a newer one may name the key (`key`) or send a kind this app doesn't know: shown as an API key.
+ */
+export type AuthUser =
+	| { kind: "roblox"; userId: number; name: string; displayName?: string; avatar?: string; login?: "typetorch.dev" }
+	| { kind: "token" }
+	| { kind: "key"; id?: string; name?: string };
+
+/** An AuthUser in a few words: "@name" or "API key <name>". */
+export function userLabel(user: AuthUser): string {
+	if (user.kind === "roblox") return `@${user.name}`;
+	const name = user.kind === "key" && typeof user.name === "string" && user.name ? user.name : null;
+	return name ? `API key ${name}` : "API key";
+}
 
 /**
  * DEPRECATED (plans/38: `permissions` and `roles` decide): "admin" holds every permission; "web" what the viewer role holds
@@ -2132,7 +2145,7 @@ export const PERMISSION_INFO: Record<Permission, string> = {
 	"queries:write": "Create, edit and delete saved queries.",
 	"fleet:debug": "Debug game servers: watch one, send it commands, its streams and the live map.",
 	"data:manage": "Manage the data: erasure, backfill, exports, backups, the migration, backend stats.",
-	"access:manage": "Manage who gets in: users, roles, API keys, trusted browsers, other people's app sessions.",
+	"access:manage": "Manage who gets in: users, roles, API keys, other people's app sessions.",
 };
 
 export interface AuthInfo {
@@ -2148,10 +2161,6 @@ export interface AuthInfo {
 	version?: string;
 	/** The TypeTorch Dashboard (the typetorch.dev broker's origin), while Sign in with typetorch.dev is on. */
 	dashboard?: string;
-	/** An owner signed in with typetorch.dev on a browser that was never trusted: read-only until it is (never for viewers). */
-	untrustedOwner?: boolean;
-	/** With untrustedOwner: whether the admin token can trust this browser here (POST /auth/device); else the CLI's bless. */
-	trustWithToken?: boolean;
 }
 
 /** Which logins the backend offers (the body of a 401 from the auth check). */
@@ -2164,28 +2173,12 @@ export interface LoginOptions {
 	dashboard?: string;
 }
 
-/** A browser blessed for full admin through typetorch.dev (GET /v1/admin/devices). */
-export interface BlessedDevice {
-	id: string;
-	created: string;
-	used: string;
-	via: "admin token" | "signing key";
-	agent?: string;
-	/** This browser. */
-	current?: boolean;
-}
-
 /** The Settings page's read-only line about Sign in with typetorch.dev (set in the environment only). */
 export interface CentralLoginInfo {
 	on: boolean;
 	issuer?: string;
 	fingerprint?: string;
-	/**
-	 * TYPETORCH_CENTRAL_LOGIN_UNBLESSED, for a sign-in on a browser that was never trusted: viewer (the default now: the
-	 * viewer role), admin (no trusted browser needed) or refuse. Older backends say web for viewer (and default to admin).
-	 */
-	unblessed?: "viewer" | "admin" | "web" | "refuse";
-	blessKeys?: number;
+	// Older backends also send `unblessed` and `blessKeys` (browser trust, now gone): ignored.
 }
 
 // Error logs (GET /v1/errors) ------------------------------------------------------------------------------------------

@@ -169,7 +169,7 @@ export function fmtLocal(iso: string | number, timeZone?: string): string {
 	return `${d.toLocaleString("en-GB", opts)} local`;
 }
 
-/** A form's values text: a JSON object of game keys. Throws a plain message. */
+/** A form's values text: a JSON object of config keys. Throws a plain message. */
 export function parseValues(text: string): Record<string, unknown> {
 	let parsed: unknown;
 	try {
@@ -177,7 +177,7 @@ export function parseValues(text: string): Record<string, unknown> {
 	} catch {
 		throw new Error('values must be JSON: { "cash.multiplier": 2 }');
 	}
-	if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed) || Object.keys(parsed).length === 0) throw new Error('values is an object of game keys: { "cash.multiplier": 2 }');
+	if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed) || Object.keys(parsed).length === 0) throw new Error('values is an object of config keys: { "cash.multiplier": 2 }');
 	return parsed as Record<string, unknown>;
 }
 
