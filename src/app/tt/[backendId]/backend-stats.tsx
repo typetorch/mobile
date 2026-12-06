@@ -97,7 +97,7 @@ function timeline(stats: Pick<BackendStats, "now" | "seconds" | "minutes">, hist
 }
 
 export default function BackendStatsScreen() {
-	return <TTScreen title="Backend stats">{({ backendId, account }) => (can(account, "data:manage") ? <Stats backendId={backendId} /> : <EmptyState icon="lock-closed-outline" title="Owners only" body="Backend stats need the data:manage permission (owners have it)." />)}</TTScreen>;
+	return <TTScreen title="Backend stats">{({ backendId, account }) => (can(account, "data:manage") ? <Stats backendId={backendId} /> : <EmptyState icon="lock-closed-outline" title="Needs data:manage" body="Backend stats need the data:manage permission (the admin role has it)." />)}</TTScreen>;
 }
 
 function Stats({ backendId }: { backendId: string }) {

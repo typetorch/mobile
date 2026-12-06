@@ -20,7 +20,7 @@ import { BackupCard, CentralLoginSection, MigrationCard } from "@/features/typet
 import { SETTINGS_KEY, SettingsAudit, SettingsForm } from "@/features/typetorch/settings/form";
 import { daysLeft, fmtAgo, fmtDate, fmtInt } from "@/lib/format";
 import { AccessSection } from "@/features/typetorch/settings/access";
-import { accessLabel, can, isReadOnly } from "@/features/typetorch/roles";
+import { accessLabel, accessTone, can } from "@/features/typetorch/roles";
 import { useAccounts, type BackendAccount } from "@/store/accounts";
 import { useTheme } from "@/theme";
 
@@ -53,7 +53,7 @@ function BackendSettings({ account }: { account: BackendAccount }) {
 		onSuccess: () => updateBackend(account.id, { signedOut: true }),
 	});
 	const refresh = useMutation({
-		mutationFn: async () => replaceToken(account.id, await refreshToken(account.url, token), { permissions: account.permissions, groups: account.groups }),
+		mutationFn: async () => replaceToken(account.id, await refreshToken(account.url, token), { permissions: account.permissions, roles: account.roles }),
 		onError: (error) => {
 			if (refreshFailure(error) === "signed_out") void updateBackend(account.id, { signedOut: true });
 		},
@@ -74,7 +74,7 @@ function BackendSettings({ account }: { account: BackendAccount }) {
 			<Section title="This device">
 				<Card>
 					<KV label="Signed in as" value={user && user.kind === "roblox" ? `@${user.name}` : user ? "admin token" : "–"} />
-					<KV label="Access" value={<Badge label={accessLabel(account)} tone={isReadOnly(account) ? "muted" : "brand"} />} />
+					<KV label="Access" value={<Badge label={accessLabel(account)} tone={accessTone(account)} />} />
 					<KV label="Token" value={`${fmtDate(account.expiresAt)} (${left} d left)`} />
 					<KV label="Session id" value={account.tokenId || "–"} mono />
 					<View style={{ flexDirection: "row", gap: 8, marginTop: 8, flexWrap: "wrap" }}>

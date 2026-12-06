@@ -22,7 +22,7 @@ const fmtInt = (n: number | null | undefined) => (n === null || n === undefined 
 export function TTPagesGrid({ account }: { account: BackendAccount }) {
 	const p = useTheme();
 	const live = useGameLive(account.id);
-	// The token follows its user's membership: re-read the permissions when the tab opens (plans/38).
+	// The token follows its user's roles: re-read the permissions when the tab opens (plans/38).
 	useAccessSync(account);
 	const h = live.data?.health;
 	const hint: Record<string, { text: string; bad?: boolean } | undefined> = {

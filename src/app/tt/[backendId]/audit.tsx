@@ -50,7 +50,7 @@ function auditSummary(e: Pick<AuditEntry, "action" | "details">): string {
 }
 
 export default function AuditScreen() {
-	return <TTScreen title="Audit log">{({ backendId, account }) => (can(account, "sensitive:read") ? <Audit backendId={backendId} /> : <EmptyState icon="lock-closed-outline" title="Owners only" body="The audit log needs the sensitive:read permission (owners have it)." />)}</TTScreen>;
+	return <TTScreen title="Audit log">{({ backendId, account }) => (can(account, "sensitive:read") ? <Audit backendId={backendId} /> : <EmptyState icon="lock-closed-outline" title="Needs sensitive:read" body="The audit log needs the sensitive:read permission (the admin role has it)." />)}</TTScreen>;
 }
 
 function Audit({ backendId }: { backendId: string }) {
@@ -80,7 +80,7 @@ function Audit({ backendId }: { backendId: string }) {
 	const any = !!(filters.actor || filters.action || filters.outcome);
 	return (
 		<>
-			<Note>Who did what on the admin side: sign-ins, settings, owners and viewers, trusted browsers, alert acks, erasure, backups.{keepDays ? ` Kept ${fmtInt(keepDays)} days.` : ""} Secrets are never recorded.</Note>
+			<Note>Who did what on the admin side: sign-ins, settings, users, roles and API keys, trusted browsers, alert acks, erasure, backups.{keepDays ? ` Kept ${fmtInt(keepDays)} days.` : ""} Secrets are never recorded.</Note>
 			<Txt variant="label">Actor</Txt>
 			<Chips options={withCurrent((facets?.actors ?? []).map((a) => ({ value: a.actor, label: `${a.actor} (${fmtInt(a.entries)})` })), filters.actor)} value={filters.actor ?? ""} onChange={(v) => set("actor", v)} />
 			<Txt variant="label">Action</Txt>

@@ -158,7 +158,7 @@ export function TTScreen({
 	const theme = useTheme();
 	const inGame = !!account?.universeId;
 	useLinkFilters(backendId, !!account);
-	// The token follows its user's membership: re-read the permissions when a backend's screen opens (plans/38).
+	// The token follows its user's roles: re-read the permissions when a backend's screen opens (plans/38).
 	useAccessSync(account);
 	// A screen opening moves the filter bar's "now" forward (when a minute has passed), so "1 h" means the last hour.
 	useEffect(() => {

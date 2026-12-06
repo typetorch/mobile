@@ -203,7 +203,7 @@ function BundleBody({ bundle, readOnly }: { bundle: DebugBundle; readOnly: boole
 					<CopyButton text={prettyJson(body)} title="Copy raw JSON" />
 				</Panel>
 			)}
-			{ownersOnly ? <Note>Player logs are for owners: this session is read-only.</Note> : null}
+			{ownersOnly ? <Note>Player logs need the sensitive:read permission.</Note> : null}
 		</>
 	);
 }

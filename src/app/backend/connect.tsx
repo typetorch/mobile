@@ -22,9 +22,9 @@ interface Pending {
 	name: string;
 	version?: string;
 	universeId: number | null;
-	/** Plans/38: what the new token may do (undefined on an older backend). */
+	/** Plans/38: what the new token may do, and its roles (undefined on an older backend). */
 	permissions?: string[];
-	groups?: string[];
+	roles?: string[];
 }
 
 /** What the backend says about itself with the new token. */
@@ -51,7 +51,7 @@ async function describe(url: string, token: MobileToken): Promise<Pending> {
 		version: check.version,
 		universeId: universeId && Number.isFinite(universeId) ? universeId : null,
 		...(access.permissions ? { permissions: access.permissions } : {}),
-		...(access.groups ? { groups: access.groups } : {}),
+		...(access.roles ? { roles: access.roles } : {}),
 	};
 }
 
@@ -103,7 +103,7 @@ export default function ConnectBackend() {
 	async function finish(next: Pending) {
 		// A connected backend's game goes on the Projects list.
 		if (next.universeId) addProject(next.universeId);
-		const access = { permissions: next.permissions, groups: next.groups };
+		const access = { permissions: next.permissions, roles: next.roles };
 		if (existing) {
 			// One write: a separate updateBackend after this would build on the list from before the token changed.
 			await replaceToken(existing.id, next.token, { ...access, ...(!existing.universeId && next.universeId ? { universeId: next.universeId } : {}) });
@@ -238,7 +238,7 @@ export default function ConnectBackend() {
 					<Icon name="globe-outline" size={18} />
 					<Txt variant="h3">Sign in with the browser</Txt>
 				</View>
-				<Txt variant="muted">Opens the backend's sign-in page (Roblox or typetorch.dev). Your role there (admin or viewer) carries over to the app.</Txt>
+				<Txt variant="muted">Opens the backend's sign-in page (Roblox or typetorch.dev). Your roles there (admin, viewer or others) carry over to the app.</Txt>
 				{devRedirect ? <Txt variant="small" color={p.warning}>In Expo Go this needs TYPETORCH_MOBILE_DEV_REDIRECTS=on on the backend; otherwise use the admin token.</Txt> : null}
 				<Button title="Sign in" variant="brand" icon="log-in-outline" loading={busy === "browser"} disabled={!url.trim() || !!busy} onPress={() => run("browser")} />
 			</Card>
@@ -252,7 +252,7 @@ export default function ConnectBackend() {
 					<Icon name="globe-outline" size={18} />
 					<Txt variant="h3">Sign in with the browser</Txt>
 				</View>
-				<Txt variant="muted">Opens the backend's sign-in page (Roblox or typetorch.dev). Your role there (admin or viewer) carries over to the app.</Txt>
+				<Txt variant="muted">Opens the backend's sign-in page (Roblox or typetorch.dev). Your roles there (admin, viewer or others) carry over to the app.</Txt>
 				{devRedirect ? <Txt variant="small" color={p.warning}>In Expo Go this needs TYPETORCH_MOBILE_DEV_REDIRECTS=on on the backend; otherwise use the admin token.</Txt> : null}
 				<Button title="Sign in" variant="brand" icon="log-in-outline" loading={busy === "browser"} disabled={!url.trim() || !!busy} onPress={() => run("browser")} />
 			</Card>

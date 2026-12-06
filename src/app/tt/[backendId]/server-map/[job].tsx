@@ -46,8 +46,8 @@ export default function ServerMapScreen() {
 					<ServerMap backendId={backendId} job={j} />
 				) : (
 					<Card style={{ gap: 4 }}>
-						<Txt variant="h3">Owners only</Txt>
-						<Txt variant="muted">The live map shows players' names and positions: owners only.</Txt>
+						<Txt variant="h3">Needs fleet:debug</Txt>
+						<Txt variant="muted">The live map shows players' names and positions: it needs the fleet:debug permission.</Txt>
 					</Card>
 				)
 			}

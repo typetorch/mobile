@@ -21,7 +21,7 @@ import { dayRange, useTTQuery } from "./hooks";
 import { chartMarks, DeployMarksToggle, useDeployMarks, useMarkCard } from "./marks";
 import { OverviewAnalytics } from "./overview";
 import { pageHref, visiblePages } from "./pages";
-import { accessLabel, isReadOnly } from "./roles";
+import { accessLabel, accessTone } from "./roles";
 import { PlaceCard } from "./shell";
 
 export function SignedOutNotice({ account }: { account: BackendAccount }) {
@@ -51,7 +51,7 @@ export function BackendHeader({ account }: { account: BackendAccount }) {
 					<Txt variant="h3" numberOfLines={1} style={{ flex: 1 }}>
 						{account.name}
 					</Txt>
-					<Badge label={accessLabel(account)} tone={isReadOnly(account) ? "muted" : "brand"} />
+					<Badge label={accessLabel(account)} tone={accessTone(account)} />
 				</View>
 				<Txt variant="small" numberOfLines={1}>
 					{account.url.replace(/^https?:\/\//, "")} · {who}
@@ -79,7 +79,7 @@ function FindPlayer({ backendId }: { backendId: string }) {
 
 export function PageMenu({ account }: { account: BackendAccount }) {
 	const p = useTheme();
-	// The web's sidebar groups (lib/nav.ts), owner-only pages hidden for the read-only role; Overview is this screen.
+	// The web's sidebar groups (lib/nav.ts), pages hidden without their permission; Overview is this screen.
 	const groups = visiblePages(account)
 		.map((g) => ({ ...g, pages: g.pages.filter((x) => x.key !== "overview") }))
 		.filter((g) => g.pages.length);

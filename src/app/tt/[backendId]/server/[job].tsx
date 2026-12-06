@@ -66,7 +66,7 @@ type TabId = (typeof SERVER_TABS)[number]["id"];
 
 export const CONNECTING_TEXT = "Connecting: the server picks this up at its next heartbeat, up to 30 s.";
 export const WAKING_TEXT = "Waking server...";
-export const READ_ONLY_TEXT = "Read-only session: remote debug needs an owner.";
+export const READ_ONLY_TEXT = "Remote debug needs the fleet:debug permission.";
 /** The server errors' window: the error log's keep window, so a server's whole life is in it (web SERVER_ERRORS_WINDOW). */
 export const SERVER_ERRORS_WINDOW = "30d";
 export const GONE_TEXT = "The fleet no longer has this server's heartbeats (kept 30 days after it goes). What it still holds is below.";
@@ -488,7 +488,7 @@ function Server({ backendId, job, admin, readOnly }: { backendId: string; job: s
 						/>
 					) : null}
 					<KV label="Remote debug" value={detail.data.debug.connected ? "connected" : detail.data.debug.watched ? "watched" : "off"} />
-					<KV label="Debug watch" value={admin ? (watch.reply ? `until ${fmtTime(watch.reply.watchedUntil ?? null).slice(11)} UTC` : "–") : "owners only"} />
+					<KV label="Debug watch" value={admin ? (watch.reply ? `until ${fmtTime(watch.reply.watchedUntil ?? null).slice(11)} UTC` : "–") : "needs fleet:debug"} />
 				</Card>
 			</Section>
 

@@ -54,7 +54,7 @@ export const TT_PAGES: TTPage[] = [
 	{ key: "roblox", title: "Roblox", icon: "logo-electron", description: "Creator Hub numbers via the backend", group: "players", status: "ready" },
 	// Observe & troubleshoot
 	{ key: "fleet", title: "Fleet", icon: "server-outline", description: "Live servers, health, versions, deploys, alerts", group: "observe", status: "ready" },
-	// Every role, like the web's nav (no ownerOnly): the read-only role gets the owners-only note there, and no feed.
+	// Every account, like the web's nav: without fleet:debug the page shows a note there, and no feed.
 	{ key: "live", title: "Live map", icon: "locate-outline", description: "Every live server's players on the map", group: "observe", status: "ready" },
 	{ key: "deploys", title: "Deploys", icon: "rocket-outline", description: "Release history and outcomes", group: "observe", status: "ready" },
 	{ key: "errors", title: "Errors", icon: "bug-outline", description: "Error kinds, stacks, where they hit, drop rules", group: "observe", status: "ready" },
@@ -63,8 +63,8 @@ export const TT_PAGES: TTPage[] = [
 	{ key: "server-history", title: "Server history", icon: "time-outline", description: "Closed and lost servers", group: "observe", status: "ready" },
 	// Data
 	{ key: "query", title: "Query", icon: "code-slash-outline", description: "Named queries and SQL", group: "data", status: "ready" },
-	// Admin. Settings stays in every role's menu on the phone: it also holds this device's token and the app sessions;
-	// its runtime settings (the web's owner-only page) show for owners only.
+	// Admin. Settings stays in every account's menu on the phone: it also holds this device's token and the app sessions;
+	// its runtime settings show with sensitive:read only.
 	{ key: "settings", title: "Settings", icon: "options-outline", description: "Runtime settings, backups, migration, this device", group: "admin", status: "ready" },
 	{ key: "backend-stats", title: "Backend stats", icon: "hardware-chip-outline", description: "The server's own metrics", group: "admin", status: "ready", permission: "data:manage" },
 	{ key: "audit", title: "Audit log", icon: "document-text-outline", description: "Who changed what", group: "admin", status: "ready", permission: "sensitive:read" },

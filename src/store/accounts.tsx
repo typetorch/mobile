@@ -48,8 +48,8 @@ export interface BackendAccount {
 	 * (features/typetorch/access.ts). Absent on a backend from before permissions: `role` decides (features/typetorch/roles.ts).
 	 */
 	permissions?: string[];
-	/** Plans/38: the token's groups (admin, viewer, custom ones). */
-	groups?: string[];
+	/** Plans/38: the token's roles (admin, viewer, custom ones), from the same answer. */
+	roles?: string[];
 	user: AuthUser | null;
 	version?: string;
 	addedAt: number;
@@ -70,13 +70,13 @@ interface AccountsValue {
 	saveKey: (key: string) => Promise<KeyInfo>;
 	removeKey: () => Promise<void>;
 	backends: BackendAccount[];
-	addBackend: (url: string, token: MobileToken, meta: { name: string; universeId: number | null; version?: string; permissions?: string[]; groups?: string[] }) => Promise<BackendAccount>;
+	addBackend: (url: string, token: MobileToken, meta: { name: string; universeId: number | null; version?: string; permissions?: string[]; roles?: string[] }) => Promise<BackendAccount>;
 	updateBackend: (id: string, patch: Partial<BackendAccount>) => Promise<void>;
 	/** Logs out on the backend (best effort) and forgets it here. */
 	removeBackend: (id: string) => Promise<void>;
 	/**
 	 * Replaces a backend's token (sign in again), with other fields to change in the same write (e.g. universeId). The
-	 * permissions and groups are the patch's (another user may have signed in), else unknown until the next check.
+	 * permissions and roles are the patch's (another user may have signed in), else unknown until the next check.
 	 */
 	replaceToken: (id: string, token: MobileToken, patch?: Partial<BackendAccount>) => Promise<void>;
 	backendApi: (id: string) => Api | null;
@@ -220,7 +220,7 @@ export function AccountsProvider({ children }: { children: ReactNode }) {
 	}, [queryClient]);
 
 	const addBackend = useCallback(
-		async (url: string, token: MobileToken, meta: { name: string; universeId: number | null; version?: string; permissions?: string[]; groups?: string[] }) => {
+		async (url: string, token: MobileToken, meta: { name: string; universeId: number | null; version?: string; permissions?: string[]; roles?: string[] }) => {
 			const account: BackendAccount = {
 				id: newId(),
 				url,
@@ -230,7 +230,7 @@ export function AccountsProvider({ children }: { children: ReactNode }) {
 				expiresAt: token.expiresAt,
 				role: token.role,
 				...(meta.permissions ? { permissions: meta.permissions } : {}),
-				...(meta.groups ? { groups: meta.groups } : {}),
+				...(meta.roles ? { roles: meta.roles } : {}),
 				user: token.user,
 				...(meta.version ? { version: meta.version } : {}),
 				addedAt: Date.now(),
@@ -263,7 +263,7 @@ export function AccountsProvider({ children }: { children: ReactNode }) {
 						? {
 								...b,
 								permissions: undefined,
-								groups: undefined,
+								roles: undefined,
 								...patch,
 								id,
 								tokenId: token.id,

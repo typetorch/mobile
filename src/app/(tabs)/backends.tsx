@@ -8,7 +8,7 @@ import { daysLeft } from "@/lib/format";
 import { useAccounts } from "@/store/accounts";
 import { useTheme } from "@/theme";
 import { useAccessSync } from "@/features/typetorch/access";
-import { accessLabel, isReadOnly } from "@/features/typetorch/roles";
+import { accessLabel, accessTone } from "@/features/typetorch/roles";
 
 function host(url: string): string {
 	return url.replace(/^https?:\/\//, "");
@@ -35,7 +35,7 @@ function BackendRow({ b }: { b: BackendAccount }) {
 					<Txt style={{ fontWeight: "600", flexShrink: 1 }} numberOfLines={1}>
 						{b.name}
 					</Txt>
-					<Badge label={accessLabel(b)} tone={isReadOnly(b) ? "muted" : "brand"} />
+					<Badge label={accessLabel(b)} tone={accessTone(b)} />
 					{isUnencrypted(b.url) ? <Badge label="not encrypted" tone="warning" /> : null}
 				</View>
 			}
