@@ -2,8 +2,8 @@
  * The Settings screen's owner cards (ports of the web's components/CentralLoginSection.tsx, BackupCard.tsx,
  * DiskWarning.tsx and MigrationCard.tsx):
  *
- *   - Sign in with typetorch.dev: on / off (environment only) and the fingerprint. A user gets their roles through it
- *     on any browser (no trusted browsers: an older backend's `unblessed` and devices are ignored).
+ *   - Sign in with typetorch.dev: on / off (environment only) and the fingerprint (no trusted browsers: an older
+ *     backend's `unblessed` and devices are ignored).
  *   - Backups and disk: the schedule, the local backups, Back up now (POST /v1/admin/backups), Download backup (POST
  *     /v1/admin/backups/download: the tar is written to the app's cache and offered through the share sheet), the disk
  *     warning; every 60 s.
@@ -17,14 +17,14 @@ import { View } from "react-native";
 import { ApiError } from "@/api/backend";
 import { daysLeft, migrateActions, migratePollMs } from "@/api/tt/migrate";
 import type { BackupInfo, BackupsStatus, CentralLoginInfo, DiskStatus, MigrateAction, MigrateDay, MigrateDecision, MigrateState, MigrateStatus, MigrateStep } from "@/api/tt/types";
-import { Badge, Button, Card, confirm, ErrorState, Field, KV, List, Row, Section, Skeleton, Txt } from "@/components/ui";
+import { Badge, Button, Card, confirm, ErrorState, Field, KV, Section, Skeleton, Txt } from "@/components/ui";
 import { Callout } from "@/features/typetorch/analytics-bits";
 import { CopyButton, ShareBar } from "@/features/typetorch/bits";
 import { shareFile } from "@/features/typetorch/files";
 import { MIGRATE_KEY } from "@/features/typetorch/history-banner";
 import { useTTQuery } from "@/features/typetorch/hooks";
 import { DataTable, type DataColumn } from "@/features/typetorch/table";
-import { fmtAgo, fmtBytes, fmtInt, fmtPct, fmtTime, plural } from "@/lib/format";
+import { fmtAgo, fmtBytes, fmtInt, fmtPct, plural } from "@/lib/format";
 import { useBackend } from "@/store/accounts";
 import { space, useTheme, type Tone } from "@/theme";
 
@@ -48,7 +48,6 @@ export function CentralLoginSection({ info }: { info: CentralLoginInfo | undefin
 					<CopyButton text={info.fingerprint} title="Copy fingerprint" />
 				</Card>
 			) : null}
-			{on ? <Txt variant="small">A user signing in through typetorch.dev gets their roles on this backend, on any browser.</Txt> : null}
 		</Section>
 	);
 }

@@ -275,7 +275,7 @@ export function apiKeyError(error: unknown): string {
 		return "This backend is too old to take API keys in the app. Update the backend, or sign in with the browser. As a last resort an older backend still takes its admin token (TYPETORCH_ADMIN_TOKEN) here.";
 	if (error.status === 401) return "The backend doesn't know this API key, or it was revoked. Check the key, or make a new one.";
 	if (error.status === 403) return `This API key can't sign the app in: ${error.message}`;
-	if (error.status === 404) return "This backend has no app sign-in. Update the backend.";
+	if (error.status === 404) return "The backend refused the app sign-in: this address may not be on its admin IP allow list, or the backend is too old for app sign-in (update it).";
 	if (error.status === 429) return "Too many tries. Wait a few minutes.";
 	return error.message;
 }
