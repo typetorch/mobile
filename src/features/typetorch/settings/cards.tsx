@@ -2,14 +2,13 @@
  * The Settings screen's owner cards (ports of the web's components/CentralLoginSection.tsx, BackupCard.tsx,
  * DiskWarning.tsx and MigrationCard.tsx):
  *
- *   - Sign in with typetorch.dev: on / off (environment only), the fingerprint, and the browsers trusted for full admin
- *     (GET /v1/admin/devices) with Revoke (DELETE /v1/admin/devices/<id>, behind a confirm). "Trust this browser" is a
- *     browser cookie (POST /auth/device): no phone meaning, the screen says to use the web or the CLI's bless.
+ *   - Sign in with typetorch.dev: on / off (environment only) and the fingerprint. A user gets their roles through it
+ *     on any browser (no trusted browsers: an older backend's `unblessed` and devices are ignored).
  *   - Backups and disk: the schedule, the local backups, Back up now (POST /v1/admin/backups), Download backup (POST
  *     /v1/admin/backups/download: the tar is written to the app's cache and offered through the share sheet), the disk
  *     warning; every 60 s.
  *   - Migration: the move's state, source, rows, steps, per-day report; pause / resume / cancel (confirm) and resolve
- *     (resend / skip) a page cut off mid-send; with nothing run yet the start form (old URL + admin token, sent once).
+ *     (resend / skip) a page cut off mid-send; with nothing run yet the start form (old URL + its admin key, sent once).
  */
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -17,7 +16,7 @@ import { View } from "react-native";
 
 import { ApiError } from "@/api/backend";
 import { daysLeft, migrateActions, migratePollMs } from "@/api/tt/migrate";
-import type { BackupInfo, BackupsStatus, BlessedDevice, CentralLoginInfo, DiskStatus, MigrateAction, MigrateDay, MigrateDecision, MigrateState, MigrateStatus, MigrateStep } from "@/api/tt/types";
+import type { BackupInfo, BackupsStatus, CentralLoginInfo, DiskStatus, MigrateAction, MigrateDay, MigrateDecision, MigrateState, MigrateStatus, MigrateStep } from "@/api/tt/types";
 import { Badge, Button, Card, confirm, ErrorState, Field, KV, List, Row, Section, Skeleton, Txt } from "@/components/ui";
 import { Callout } from "@/features/typetorch/analytics-bits";
 import { CopyButton, ShareBar } from "@/features/typetorch/bits";
@@ -31,78 +30,7 @@ import { space, useTheme, type Tone } from "@/theme";
 
 // Sign in with typetorch.dev --------------------------------------------------------------------------------------------
 
-export const DEVICES_KEY = ["admin-devices"] as const;
-
-export function blessError(error: unknown): string {
-	if (error instanceof ApiError) {
-		if (error.status === 401) return "That is not the admin token.";
-		if (error.status === 429) return "Too many tries. Wait a few minutes.";
-		return error.message;
-	}
-	return error instanceof Error ? error.message : String(error);
-}
-
-function Devices({ backendId }: { backendId: string }) {
-	const p = useTheme();
-	const { api } = useBackend(backendId);
-	const client = useQueryClient();
-	const devices = useTTQuery(backendId, DEVICES_KEY, (a, s) => a.devices(s), { staleTime: 0 });
-	const revoke = useMutation({ mutationFn: (id: string) => api!.revokeDevice(id), onSuccess: (list) => client.setQueryData(["tt", backendId, ...DEVICES_KEY], list) });
-	const list: BlessedDevice[] = devices.data ?? [];
-	return (
-		<View style={{ gap: space.sm }}>
-			{devices.error ? (
-				<Txt variant="small" color={p.destructive}>
-					Could not load the trusted browsers.
-				</Txt>
-			) : null}
-			{list.length ? (
-				<List>
-					{list.map((d) => (
-						<Row
-							key={d.id}
-							title={d.agent ?? "Unknown browser"}
-							subtitle={`Trusted with the ${d.via} on ${fmtTime(d.created)}, last used ${fmtAgo(d.used)}${d.current ? " · this browser" : ""}`}
-							numberOfLines={2}
-							right={
-								<Button
-									title="Revoke"
-									small
-									variant="ghost"
-									icon="trash-outline"
-									disabled={revoke.isPending}
-									loading={revoke.isPending && revoke.variables === d.id}
-									onPress={async () => {
-										if (await confirm("Revoke this browser?", `${d.agent ?? d.id} loses full admin through typetorch.dev at once.`, "Revoke")) revoke.mutate(d.id);
-									}}
-								/>
-							}
-						/>
-					))}
-				</List>
-			) : devices.data ? (
-				<Txt variant="muted">No browser is trusted yet: an admin signing in through typetorch.dev gets what the line above says.</Txt>
-			) : null}
-			{revoke.error ? (
-				<Txt variant="small" color={p.destructive}>
-					{blessError(revoke.error)}
-				</Txt>
-			) : null}
-			<Txt variant="small">To trust a browser, open the explorer in it and paste the admin token there, or run `typetorch backend bless` on the PC with the game's signing key.</Txt>
-		</View>
-	);
-}
-
-/** What a user with the admin role gets through typetorch.dev on a browser that was never trusted. */
-export function unblessedText(unblessed: CentralLoginInfo["unblessed"]): string {
-	if (unblessed === "admin")
-		return "Admins get full admin on any browser (TYPETORCH_CENTRAL_LOGIN_UNBLESSED=admin): anyone who controls an admin's Roblox account can administer this backend. Set it to viewer or refuse to require a trusted browser.";
-	if (unblessed === "refuse") return "Admins get full admin only on a trusted browser; elsewhere they get no access (TYPETORCH_CENTRAL_LOGIN_UNBLESSED=refuse).";
-	if (unblessed === "viewer" || unblessed === "web") return `Admins get full admin only on a trusted browser; elsewhere they get the viewer role (TYPETORCH_CENTRAL_LOGIN_UNBLESSED=${unblessed}).`;
-	return "This backend doesn't say what an admin gets on a browser that was never trusted (TYPETORCH_CENTRAL_LOGIN_UNBLESSED).";
-}
-
-export function CentralLoginSection({ backendId, info }: { backendId: string; info: CentralLoginInfo | undefined }) {
+export function CentralLoginSection({ info }: { info: CentralLoginInfo | undefined }) {
 	const on = Boolean(info?.on);
 	return (
 		<Section title="Sign in with typetorch.dev">
@@ -120,14 +48,7 @@ export function CentralLoginSection({ backendId, info }: { backendId: string; in
 					<CopyButton text={info.fingerprint} title="Copy fingerprint" />
 				</Card>
 			) : null}
-			{on ? (
-				<>
-					<Txt variant="small">
-						{unblessedText(info?.unblessed)}
-					</Txt>
-					<Devices backendId={backendId} />
-				</>
-			) : null}
+			{on ? <Txt variant="small">A user signing in through typetorch.dev gets their roles on this backend, on any browser.</Txt> : null}
 		</Section>
 	);
 }
@@ -296,7 +217,7 @@ function StartForm({ backendId }: { backendId: string }) {
 				Move to another server: start it here, on the new server. It copies the old server's history (identities, fleet, events, recordings, today's live rows) day by day and checks each day's row count against the old one. Keep the old server running until the move is done.
 			</Txt>
 			<Field label="Old server URL" value={url} onChangeText={setUrl} keyboardType="url" placeholder="https://old.example.com" />
-			<Field label="Old server's admin token" value={token} onChangeText={setToken} secureTextEntry placeholder="sent once, never shown again" />
+			<Field label="Old server's admin key" value={token} onChangeText={setToken} secureTextEntry placeholder="an admin API key there (TYPETORCH_ADMIN_TOKEN on an older server); sent once" />
 			<Field label="Rows per second" value={rate} onChangeText={setRate} keyboardType="number-pad" placeholder="default" />
 			{urlBad ? (
 				<Txt variant="small" color={p.destructive}>

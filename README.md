@@ -41,8 +41,9 @@ TypeTorch repos; never commit `google-services.json`, `.env*` or signing keys, t
     sidebar, with the server status dot, a command palette and Find player in every TypeTorch header. The web's
     filter bar (range, branch, artifact, device, new / returning, variant) is one state per backend that follows you from
     page to page; Roblox benchmarks are kept on the phone per backend.
-- **Backends**: connect TypeTorch backends by URL (several at once), sign in with the browser or the admin token.
-  `http://` only for localhost and LAN addresses (marked "not encrypted"; the admin token over http asks first).
+- **Backends**: connect TypeTorch backends by URL (several at once), sign in with the browser or an API key
+  (the app gets the key's roles; revoking the key signs the app out). `http://` only for localhost and LAN addresses
+  (marked "not encrypted"; an API key over http asks first).
   A connected backend's universe is always listed under Projects, even when private or unlisted.
 - **Settings**: the Open Cloud key (checked with Roblox, which scopes are missing for which feature), the Roblox user
   whose experiences to list, group rank filter, appearance (system / dark / light).
@@ -67,7 +68,7 @@ react-native-reanimated, expo-file-system, expo-sharing, @react-native-async-sto
 with androidx.javascriptengine (docs/WIDGET_PROGRAM.md) and expo-notifications; in Expo Go those parts are hidden.
 
 **Browser sign-in in Expo Go**: the redirect is `exp://…/--/auth`, which a backend accepts only with
-`TYPETORCH_MOBILE_DEV_REDIRECTS=on`. Without it, use "Use the admin token" (shown first in Expo Go). The built APK uses
+`TYPETORCH_MOBILE_DEV_REDIRECTS=on`. Without it, use "Use an API key" (shown first in Expo Go). The built APK uses
 `typetorch://auth`, which every backend accepts.
 
 ## Open Cloud key scopes
@@ -108,8 +109,8 @@ The key's universes, scopes and owner come from `POST https://apis.roblox.com/ap
 Auth (all shapes in `src/api/backend-auth.ts`):
 
 - `GET /auth/mobile/start?redirect_uri=&state=&code_challenge=&code_challenge_method=S256&device=` (browser, PKCE);
-  back to `redirect_uri?code=&state=` or `?error=access_denied|not_owner|not_blessed|state|failed`
-- `POST /v1/auth/mobile/token` `{ code, code_verifier }`, or Bearer admin token + `{ device }` →
+  back to `redirect_uri?code=&state=` or `?error=access_denied|not_owner|state|failed`
+- `POST /v1/auth/mobile/token` `{ code, code_verifier }`, or Bearer API key (any active key) + `{ device }` →
   `{ token, id, expiresAt, role, user }` (`ttm_<id>_<secret>`, 30–90 days)
 - `POST /v1/auth/mobile/refresh` (Bearer; done at app start when < 15 days remain, the new token is saved before
   anything else runs because the old one is revoked at once), `POST /v1/auth/mobile/logout`

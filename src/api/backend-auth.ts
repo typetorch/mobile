@@ -4,9 +4,12 @@
  *
  *   GET  <backend>/auth/mobile/start?redirect_uri=&state=&code_challenge=&code_challenge_method=S256&device=<max 64>
  *        (browser page: the person signs in, the backend redirects to redirect_uri?code=&state=, or
- *        ?error=access_denied|not_owner|not_blessed|state|failed&state=)
+ *        ?error=access_denied|not_owner|state|failed&state=)
  *   POST <backend>/v1/auth/mobile/token  { code, code_verifier }                              -> MobileToken (400 invalid_grant)
- *   POST <backend>/v1/auth/mobile/token  { device } + Authorization: Bearer <admin token>     -> MobileToken
+ *   POST <backend>/v1/auth/mobile/token  { device } + Authorization: Bearer <API key>         -> MobileToken: any active
+ *        API key (ttk_..., or an env value the backend saved as a key); the app token gets that key's roles and dies when
+ *        the key is revoked. 401: unknown or revoked key; 403: the key lacks a permission (the message names it), or an
+ *        older backend that takes only its admin token ("a named API key can't sign the mobile app in").
  *   POST <backend>/v1/auth/mobile/refresh  (Bearer <mobile token>)  -> MobileToken; the old token is revoked at once.
  *        409 { code: "mobile_refresh_in_progress" } while another refresh of it runs (keep the token, never retry with
  *        it: a refreshed token presented again 10 s after its refresh revokes the whole sign-in, so refreshes are single-
@@ -24,10 +27,12 @@
  *        as /v1/auth/me): permissions: string[], roles: string[] (a token follows its user's current roles, so the app
  *        re-reads them whenever a backend's screen opens); older backends send only the deprecated role (admin | web).
  *   Any route, dead token: 401 { code: "mobile_token_dead", reason } -> the backend shows as signed out.
+ *   No browser trust ("blessing"): the app never calls /auth/bless*, /auth/device or /v1/access/keys (newer backends
+ *   answer them 410 blessing_removed), and ignores an older backend's `unblessed` fields.
  *
  * Redirect URIs: the backend allows typetorch://... only, unless it sets TYPETORCH_MOBILE_DEV_REDIRECTS=on (then
- * exp:// and exps:// too, which Expo Go needs). Without it the browser comes back without a code; the admin token
- * path is the fallback.
+ * exp:// and exps:// too, which Expo Go needs). Without it the browser comes back without a code; the API key path
+ * is the fallback.
  *
  * Tokens look like `ttm_<id>_<secret>` and live 30-90 days; the app refreshes one when fewer than 15 days remain.
  */
@@ -92,7 +97,7 @@ export const UNENCRYPTED_HINT = "Not encrypted (http://): anyone on this network
 
 /**
  * "https://x.example.com/" or "x.example.com" -> "https://x.example.com". http:// only for localhost and LAN addresses:
- * the admin token, the sign-in code and every ttm_ token would otherwise cross the network in the clear (and a server
+ * the API key, the sign-in code and every ttm_ token would otherwise cross the network in the clear (and a server
  * that redirects http to https still gets each request in the clear first).
  */
 export function normalizeBackendUrl(input: string): string {
@@ -117,12 +122,13 @@ export function isDevRedirect(uri = redirectUri()): boolean {
 }
 
 export const DEV_REDIRECT_HINT =
-	"This backend doesn't allow Expo Go redirects (exp://). Set TYPETORCH_MOBILE_DEV_REDIRECTS=on on the backend, use the installed app (typetorch://), or paste the admin token instead.";
+	"This backend doesn't allow Expo Go redirects (exp://). Set TYPETORCH_MOBILE_DEV_REDIRECTS=on on the backend, use the installed app (typetorch://), or paste an API key instead.";
 
 const SIGN_IN_ERRORS: Record<string, string> = {
 	access_denied: "sign-in was cancelled or refused",
 	not_owner: "this Roblox account has no access on this backend (a user with access:manage can add it)",
-	not_blessed: "this browser isn't trusted for admin on the backend yet",
+	// Older backends only (browser trust is gone): their fix is the update, or signing in with an API key.
+	not_blessed: "this backend is older than the app: update the backend, or sign in with an API key",
 	state: "the sign-in session expired; start again",
 	failed: "the backend couldn't finish the sign-in",
 };
@@ -253,10 +259,31 @@ export async function signInWithBrowser(backendUrl: string, device = deviceLabel
 	}
 }
 
-/** (b) The admin token, once: trades it for a mobile token. The admin token is not kept anywhere. */
-export async function signInWithAdminToken(backendUrl: string, adminToken: string, device = deviceLabel()): Promise<MobileToken> {
+/** Where to make an API key, for the connect screen. */
+export const API_KEY_HINT =
+	"Make one in the explorer (API keys) or with `typetorch apikeys create phone --role viewer` (admin for full access). The app trades it for its own sign-in and forgets the key right away; revoking the key signs the app out.";
+
+/** An older backend that mints app tokens from its admin token only (it refuses every named API key with 403). */
+function isOldBackendRefusal(error: HttpError): boolean {
+	return error.status === 403 && /named api key/i.test(error.message);
+}
+
+/** A failed API key sign-in in plain words (the backend's own message when it names a missing permission). */
+export function apiKeyError(error: unknown): string {
+	if (!(error instanceof HttpError)) return error instanceof Error ? error.message : String(error);
+	if (isOldBackendRefusal(error))
+		return "This backend is too old to take API keys in the app. Update the backend, or sign in with the browser. As a last resort an older backend still takes its admin token (TYPETORCH_ADMIN_TOKEN) here.";
+	if (error.status === 401) return "The backend doesn't know this API key, or it was revoked. Check the key, or make a new one.";
+	if (error.status === 403) return `This API key can't sign the app in: ${error.message}`;
+	if (error.status === 404) return "This backend has no app sign-in. Update the backend.";
+	if (error.status === 429) return "Too many tries. Wait a few minutes.";
+	return error.message;
+}
+
+/** (b) An API key, once: trades it for an app token with the key's roles. The key is not kept anywhere. */
+export async function signInWithApiKey(backendUrl: string, apiKey: string, device = deviceLabel()): Promise<MobileToken> {
 	const body = await requestJson<unknown>(`${backendUrl}/v1/auth/mobile/token`, {
-		headers: { authorization: `Bearer ${adminToken.trim()}` },
+		headers: { authorization: `Bearer ${apiKey.trim()}` },
 		body: { device },
 	});
 	return parseMobileToken(body);

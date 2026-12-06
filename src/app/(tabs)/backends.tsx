@@ -66,7 +66,7 @@ export default function BackendsScreen() {
 				<EmptyState
 					icon="flame-outline"
 					title="No TypeTorch backend yet"
-					body="Connect your game's TypeTorch backend to get its full dashboard here: live servers, deploys, errors and more. Sign in through the browser, or paste the admin token once."
+					body="Connect your game's TypeTorch backend to get its full dashboard here: live servers, deploys, errors and more. Sign in through the browser, or paste an API key once."
 				/>
 			)}
 			<Button title="Connect a TypeTorch backend" variant="brand" icon="add" onPress={() => router.push("/backend/connect")} />

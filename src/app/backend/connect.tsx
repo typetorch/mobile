@@ -1,6 +1,6 @@
 /**
  * Connect a TypeTorch backend (or sign in to one again with ?reauth=<id>): the address, then a browser sign-in (PKCE)
- * or the admin token once, then which experience it belongs to (from /v1/auth/check's universeId, else /v1/place,
+ * or an API key once, then which experience it belongs to (from /v1/auth/check's universeId, else /v1/place,
  * else the person picks).
  */
 import { router, Stack, useLocalSearchParams } from "expo-router";
@@ -8,7 +8,7 @@ import { useEffect, useState } from "react";
 import { View } from "react-native";
 
 import { createApi } from "@/api/backend";
-import { deviceLabel, isDevRedirect, parseAccess, isUnencrypted, loginOptions, normalizeBackendUrl, signInWithAdminToken, signInWithBrowser, UNENCRYPTED_HINT, type MobileToken } from "@/api/backend-auth";
+import { API_KEY_HINT, apiKeyError, deviceLabel, isDevRedirect, parseAccess, isUnencrypted, loginOptions, normalizeBackendUrl, signInWithApiKey, signInWithBrowser, UNENCRYPTED_HINT, type MobileToken } from "@/api/backend-auth";
 import { ProjectRow } from "@/components/ProjectRow";
 import { Button, Card, confirm, Field, Icon, List, Screen, Section, Txt } from "@/components/ui";
 import { addProject } from "@/features/project/pins";
@@ -62,7 +62,7 @@ export default function ConnectBackend() {
 	const existing = backends.find((b) => b.id === reauth) ?? null;
 	const projects = useProjects();
 	const [url, setUrl] = useState(existing?.url ?? (typeof linkUrl === "string" ? linkUrl : ""));
-	const [adminToken, setAdminToken] = useState("");
+	const [apiKey, setApiKey] = useState("");
 	const [showToken, setShowToken] = useState(false);
 	const [busy, setBusy] = useState<"browser" | "token" | "save" | null>(null);
 	const [error, setError] = useState<string | null>(null);
@@ -130,7 +130,7 @@ export default function ConnectBackend() {
 			if (kind === "browser") {
 				const r = await signInWithBrowser(base);
 				if ("cancelled" in r) {
-					// Closed, or (Expo Go) the backend refused the exp:// redirect: point at the admin token.
+					// Closed, or (Expo Go) the backend refused the exp:// redirect: point at the API key.
 					if (r.hint) {
 						setHint(r.hint);
 						setShowToken(true);
@@ -139,15 +139,19 @@ export default function ConnectBackend() {
 				}
 				token = r.token;
 			} else {
-				// The admin token is full admin on the backend: never send it in the clear without asking.
+				// An API key may hold every permission on the backend: never send it in the clear without asking.
 				if (
 					isUnencrypted(base) &&
-					!(await confirm("Send the admin token unencrypted?", `${base} is http://: anyone on this network can read the admin token. Only continue on a network you trust.`, "Send anyway"))
+					!(await confirm("Send the API key unencrypted?", `${base} is http://: anyone on this network can read the API key. Only continue on a network you trust.`, "Send anyway"))
 				)
 					return;
-				token = await signInWithAdminToken(base, adminToken);
+				try {
+					token = await signInWithApiKey(base, apiKey);
+				} catch (e) {
+					throw new Error(apiKeyError(e));
+				}
 			}
-			setAdminToken("");
+			setApiKey("");
 			const info = await describe(base, token);
 			if (info.universeId || existing?.universeId) await finish(info);
 			else setPending(info);
@@ -199,6 +203,37 @@ export default function ConnectBackend() {
 		);
 	}
 
+	const keyCard = (
+		<Card style={{ gap: 10 }}>
+			<View style={{ flexDirection: "row", gap: 8, alignItems: "center" }}>
+				<Icon name="key-outline" size={18} />
+				<Txt variant="h3">Use an API key</Txt>
+			</View>
+			<Txt variant="muted">Paste an API key once. The app gets that key's roles.</Txt>
+			<Txt variant="small">{API_KEY_HINT}</Txt>
+			{showToken ? (
+				<>
+					<Field value={apiKey} onChangeText={setApiKey} placeholder="API key (ttk_...)" secureTextEntry autoComplete="off" autoCapitalize="none" autoCorrect={false} />
+					<Button title="Connect" icon="link-outline" loading={busy === "token"} disabled={!url.trim() || !apiKey.trim() || !!busy} onPress={() => run("token")} />
+				</>
+			) : (
+				<Button title="Paste an API key" icon="clipboard-outline" onPress={() => setShowToken(true)} />
+			)}
+		</Card>
+	);
+	const browserCard =
+		mobileLogin === false ? null : (
+			<Card style={{ gap: 10 }}>
+				<View style={{ flexDirection: "row", gap: 8, alignItems: "center" }}>
+					<Icon name="globe-outline" size={18} />
+					<Txt variant="h3">Sign in with the browser</Txt>
+				</View>
+				<Txt variant="muted">Opens the backend's sign-in page (Roblox or typetorch.dev). Your user's roles there (admin, viewer or others) carry over to the app.</Txt>
+				{devRedirect ? <Txt variant="small" color={p.warning}>In Expo Go this needs TYPETORCH_MOBILE_DEV_REDIRECTS=on on the backend; otherwise use an API key.</Txt> : null}
+				<Button title="Sign in" variant="brand" icon="log-in-outline" loading={busy === "browser"} disabled={!url.trim() || !!busy} onPress={() => run("browser")} />
+			</Card>
+		);
+
 	return (
 		<Screen>
 			<Stack.Screen options={{ title: existing ? `Sign in to ${existing.name}` : "Connect a backend" }} />
@@ -217,64 +252,16 @@ export default function ConnectBackend() {
 
 			{devRedirect ? (
 				<>
-			<Card style={{ gap: 10 }}>
-				<View style={{ flexDirection: "row", gap: 8, alignItems: "center" }}>
-					<Icon name="key-outline" size={18} />
-					<Txt variant="h3">Use the admin token</Txt>
-				</View>
-				<Txt variant="muted">Paste the backend's admin token once. The app trades it for its own device token and forgets the admin token right away.</Txt>
-				{showToken ? (
-					<>
-						<Field value={adminToken} onChangeText={setAdminToken} placeholder="Admin token" secureTextEntry autoComplete="off" />
-						<Button title="Connect" icon="link-outline" loading={busy === "token"} disabled={!url.trim() || !adminToken.trim() || !!busy} onPress={() => run("token")} />
-					</>
-				) : (
-					<Button title="Paste the admin token" icon="clipboard-outline" onPress={() => setShowToken(true)} />
-				)}
-			</Card>
-			{mobileLogin === false ? null : (
-			<Card style={{ gap: 10 }}>
-				<View style={{ flexDirection: "row", gap: 8, alignItems: "center" }}>
-					<Icon name="globe-outline" size={18} />
-					<Txt variant="h3">Sign in with the browser</Txt>
-				</View>
-				<Txt variant="muted">Opens the backend's sign-in page (Roblox or typetorch.dev). Your roles there (admin, viewer or others) carry over to the app.</Txt>
-				{devRedirect ? <Txt variant="small" color={p.warning}>In Expo Go this needs TYPETORCH_MOBILE_DEV_REDIRECTS=on on the backend; otherwise use the admin token.</Txt> : null}
-				<Button title="Sign in" variant="brand" icon="log-in-outline" loading={busy === "browser"} disabled={!url.trim() || !!busy} onPress={() => run("browser")} />
-			</Card>
-			)}
+					{keyCard}
+					{browserCard}
 				</>
 			) : (
 				<>
-			{mobileLogin === false ? null : (
-			<Card style={{ gap: 10 }}>
-				<View style={{ flexDirection: "row", gap: 8, alignItems: "center" }}>
-					<Icon name="globe-outline" size={18} />
-					<Txt variant="h3">Sign in with the browser</Txt>
-				</View>
-				<Txt variant="muted">Opens the backend's sign-in page (Roblox or typetorch.dev). Your roles there (admin, viewer or others) carry over to the app.</Txt>
-				{devRedirect ? <Txt variant="small" color={p.warning}>In Expo Go this needs TYPETORCH_MOBILE_DEV_REDIRECTS=on on the backend; otherwise use the admin token.</Txt> : null}
-				<Button title="Sign in" variant="brand" icon="log-in-outline" loading={busy === "browser"} disabled={!url.trim() || !!busy} onPress={() => run("browser")} />
-			</Card>
-			)}
-			<Card style={{ gap: 10 }}>
-				<View style={{ flexDirection: "row", gap: 8, alignItems: "center" }}>
-					<Icon name="key-outline" size={18} />
-					<Txt variant="h3">Use the admin token</Txt>
-				</View>
-				<Txt variant="muted">Paste the backend's admin token once. The app trades it for its own device token and forgets the admin token right away.</Txt>
-				{showToken ? (
-					<>
-						<Field value={adminToken} onChangeText={setAdminToken} placeholder="Admin token" secureTextEntry autoComplete="off" />
-						<Button title="Connect" icon="link-outline" loading={busy === "token"} disabled={!url.trim() || !adminToken.trim() || !!busy} onPress={() => run("token")} />
-					</>
-				) : (
-					<Button title="Paste the admin token" icon="clipboard-outline" onPress={() => setShowToken(true)} />
-				)}
-			</Card>
+					{browserCard}
+					{keyCard}
 				</>
 			)}
-			{mobileLogin === false ? <Txt variant="small">This backend has no browser sign-in for the app; use the admin token.</Txt> : null}
+			{mobileLogin === false ? <Txt variant="small">This backend has no browser sign-in for the app; use an API key.</Txt> : null}
 			{hint ? (
 				<Card style={{ borderColor: `${p.warning}88` }}>
 					<Txt color={p.warning}>{hint}</Txt>

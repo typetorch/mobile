@@ -1171,7 +1171,7 @@ export function NetworkTab({ active }: { active: boolean }) {
 
 const AUDIT_COLUMNS: DataColumn<DebugAuditEntry>[] = [
 	{ id: "at", header: "When (UTC)", type: "date", accessor: (a) => a.at, format: (v) => fmtTime(v as number) },
-	{ id: "who", header: "Who", type: "enum", accessor: (a) => a.who, format: (v) => (v === "token" ? "admin token" : String(v)), mono: true },
+	{ id: "who", header: "Who", type: "enum", accessor: (a) => a.who, format: (v) => (v === "token" ? "API key (env)" : String(v)), mono: true },
 	{ id: "op", header: "Op", type: "enum", accessor: (a) => a.op, mono: true },
 	{ id: "args", header: "Args", accessor: (a) => a.args || null },
 	{ id: "ip", header: "From", accessor: (a) => a.ip || null, mono: true },
