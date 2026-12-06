@@ -12,6 +12,7 @@ import type { AssignmentCheck, Comparison, ExperimentChangeRequest, ExperimentOv
 import { Badge, Button, Chips, Field, Segmented, Txt } from "@/components/ui";
 import { Callout } from "@/features/typetorch/analytics-bits";
 import { CopyButton, Note, openPlayer, Panel, QueryState, ShareBar } from "@/features/typetorch/bits";
+import { can } from "@/features/typetorch/roles";
 import { useBackend } from "@/store/accounts";
 import { describeRange, FilterBar, useTTAnalytics, useTTFilters } from "@/features/typetorch/filters";
 import { useTTQuery } from "@/features/typetorch/hooks";
@@ -194,7 +195,7 @@ function PlayerScope({ backendId }: { backendId: string }) {
 	// The intended split for the sample ratio check: the override's weights while it runs on them.
 	const weights = override && override.active !== false && !override.variant && override.weights?.length ? override.weights : undefined;
 	const results = useTTAnalytics(backendId, "experiment", { experiment: name, scope: "player", ...(weights ? { weights } : {}) }, { enabled: Boolean(name) });
-	const owner = useBackend(backendId).account?.role === "admin";
+	const owner = can(useBackend(backendId).account, "experiments:write");
 	const rows = useMemo(() => (list.data && list.data.experiment === null ? experimentRows(list.data.experiments, overrides.data) : []), [list.data, overrides.data]);
 	const p = useTheme();
 	const experimentColumns = useMemo(() => experimentListColumns(p), [p]);

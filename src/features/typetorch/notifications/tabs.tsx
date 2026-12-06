@@ -81,7 +81,7 @@ export function HealthTab({
 			</Card>
 			<Card style={{ gap: 8 }}>
 				<Txt variant="small">Who can get notifications</Txt>
-				{counts ? <SubscriberBar counts={counts} /> : <Txt variant="muted">The opt-in list is for owners.</Txt>}
+				{counts ? <SubscriberBar counts={counts} /> : <Txt variant="muted">The opt-in list needs the sensitive:read permission.</Txt>}
 				{countsNote ? <Txt variant="small">{countsNote}</Txt> : null}
 				{owner ? <Button title="See the list" small icon="arrow-forward" onPress={() => goTab("subscribers")} style={{ alignSelf: "flex-start" }} /> : null}
 			</Card>
@@ -112,7 +112,7 @@ export function HealthTab({
 					<Txt variant="muted">Nothing needs a look right now.</Txt>
 				)}
 			</Section>
-			{owner ? null : <Txt variant="small">The live queue and the controls are for owners.</Txt>}
+			{owner ? null : <Txt variant="small">The live queue and the controls need the notify:manage permission.</Txt>}
 		</View>
 	);
 }

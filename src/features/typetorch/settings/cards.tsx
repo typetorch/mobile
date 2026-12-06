@@ -81,7 +81,7 @@ function Devices({ backendId }: { backendId: string }) {
 					))}
 				</List>
 			) : devices.data ? (
-				<Txt variant="muted">No browser is trusted yet: owners who sign in through typetorch.dev get read-only access.</Txt>
+				<Txt variant="muted">No browser is trusted yet: an admin signing in through typetorch.dev gets what the line above says.</Txt>
 			) : null}
 			{revoke.error ? (
 				<Txt variant="small" color={p.destructive}>
@@ -91,6 +91,15 @@ function Devices({ backendId }: { backendId: string }) {
 			<Txt variant="small">To trust a browser, open the explorer in it and paste the admin token there, or run `typetorch backend bless` on the PC with the game's signing key.</Txt>
 		</View>
 	);
+}
+
+/** What a user with the admin role gets through typetorch.dev on a browser that was never trusted. */
+export function unblessedText(unblessed: CentralLoginInfo["unblessed"]): string {
+	if (unblessed === "admin")
+		return "Admins get full admin on any browser (TYPETORCH_CENTRAL_LOGIN_UNBLESSED=admin): anyone who controls an admin's Roblox account can administer this backend. Set it to viewer or refuse to require a trusted browser.";
+	if (unblessed === "refuse") return "Admins get full admin only on a trusted browser; elsewhere they get no access (TYPETORCH_CENTRAL_LOGIN_UNBLESSED=refuse).";
+	if (unblessed === "viewer" || unblessed === "web") return `Admins get full admin only on a trusted browser; elsewhere they get the viewer role (TYPETORCH_CENTRAL_LOGIN_UNBLESSED=${unblessed}).`;
+	return "This backend doesn't say what an admin gets on a browser that was never trusted (TYPETORCH_CENTRAL_LOGIN_UNBLESSED).";
 }
 
 export function CentralLoginSection({ backendId, info }: { backendId: string; info: CentralLoginInfo | undefined }) {
@@ -114,9 +123,7 @@ export function CentralLoginSection({ backendId, info }: { backendId: string; in
 			{on ? (
 				<>
 					<Txt variant="small">
-						{info?.unblessed === "web" || info?.unblessed === "refuse"
-							? `Owners get full admin only on a trusted browser; elsewhere they get ${info.unblessed === "refuse" ? "no access" : "read-only access"} (TYPETORCH_CENTRAL_LOGIN_UNBLESSED=${info.unblessed}).`
-							: "Owners get full admin on any browser (TYPETORCH_CENTRAL_LOGIN_UNBLESSED=admin): anyone who controls an owner's Roblox account can administer this backend. Set it to web or refuse to require a trusted browser."}
+						{unblessedText(info?.unblessed)}
 					</Txt>
 					<Devices backendId={backendId} />
 				</>

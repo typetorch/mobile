@@ -22,7 +22,7 @@ import { errorKindHref } from "@/features/typetorch/errors";
 import { useServerStreams } from "@/features/maps/live-streams";
 import { GeoCredit, HealthBadge, LocationLabel, networkText, ReasonList, reasonLines } from "@/features/typetorch/fleet-bits";
 import { healthTone, useTTQuery } from "@/features/typetorch/hooks";
-import { isReadOnly } from "@/features/typetorch/roles";
+import { can } from "@/features/typetorch/roles";
 import { CONNECTED_GRACE_MS, useRemote, useRemoteRunner, useServerWatch } from "@/features/typetorch/server/remote-debug";
 import { RobloxLogs } from "@/features/typetorch/server/roblox-logs";
 import { DebugContext, ToneText, useFirstFetch, type DebugContextValue } from "@/features/typetorch/server/shared";
@@ -66,7 +66,7 @@ type TabId = (typeof SERVER_TABS)[number]["id"];
 
 export const CONNECTING_TEXT = "Connecting: the server picks this up at its next heartbeat, up to 30 s.";
 export const WAKING_TEXT = "Waking server...";
-export const READ_ONLY_TEXT = "Read-only session: remote debug needs an owner.";
+export const READ_ONLY_TEXT = "Remote debug needs the fleet:debug permission.";
 /** The server errors' window: the error log's keep window, so a server's whole life is in it (web SERVER_ERRORS_WINDOW). */
 export const SERVER_ERRORS_WINDOW = "30d";
 export const GONE_TEXT = "The fleet no longer has this server's heartbeats (kept 30 days after it goes). What it still holds is below.";
@@ -101,7 +101,7 @@ export default function ServerScreen() {
 	const j = decodeURIComponent(String(job ?? ""));
 	return (
 		<TTScreen title={`Server ${shortId(j, 4)}`}>
-			{({ backendId, account }) => <Server key={j} backendId={backendId} job={j} admin={account.role === "admin"} readOnly={isReadOnly(account)} />}
+			{({ backendId, account }) => <Server key={j} backendId={backendId} job={j} admin={can(account, "fleet:debug")} readOnly={!can(account, "fleet:debug")} />}
 		</TTScreen>
 	);
 }
@@ -488,7 +488,7 @@ function Server({ backendId, job, admin, readOnly }: { backendId: string; job: s
 						/>
 					) : null}
 					<KV label="Remote debug" value={detail.data.debug.connected ? "connected" : detail.data.debug.watched ? "watched" : "off"} />
-					<KV label="Debug watch" value={admin ? (watch.reply ? `until ${fmtTime(watch.reply.watchedUntil ?? null).slice(11)} UTC` : "–") : "owners only"} />
+					<KV label="Debug watch" value={admin ? (watch.reply ? `until ${fmtTime(watch.reply.watchedUntil ?? null).slice(11)} UTC` : "–") : "needs fleet:debug"} />
 				</Card>
 			</Section>
 

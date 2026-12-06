@@ -46,6 +46,7 @@ import { useTTQuery } from "@/features/typetorch/hooks";
 import { usePageParam } from "@/features/typetorch/view-link";
 import { TTScreen } from "@/features/typetorch/screen";
 import { fmtAgo, fmtBytes, fmtInt, fmtPct } from "@/lib/format";
+import { can } from "@/features/typetorch/roles";
 import { useBackend } from "@/store/accounts";
 import { space, useTheme, type Tone } from "@/theme";
 
@@ -57,7 +58,7 @@ const ALIGN_TEXT: Record<MapInfo["alignment"]["state"], { label: string; tone: T
 };
 
 export default function MapsScreen() {
-	return <TTScreen title="Maps" scroll={false}>{({ backendId, account }) => <Maps backendId={backendId} owner={account.role === "admin"} />}</TTScreen>;
+	return <TTScreen title="Maps" scroll={false}>{({ backendId, account }) => <Maps backendId={backendId} owner={can(account, "maps:manage")} />}</TTScreen>;
 }
 
 function Maps({ backendId, owner }: { backendId: string; owner: boolean }) {
@@ -95,7 +96,7 @@ function Maps({ backendId, owner }: { backendId: string; owner: boolean }) {
 		return (
 			<ScrollView contentContainerStyle={{ gap: space.md, paddingBottom: space.xl }}>
 				{exportCard}
-				{view && !list.isLoading ? <EmptyState icon="map-outline" title={view.latest ? "The last export found no maps." : "No maps yet"} body={view.latest ? undefined : "Export them from the place (owners)."} /> : null}
+				{view && !list.isLoading ? <EmptyState icon="map-outline" title={view.latest ? "The last export found no maps." : "No maps yet"} body={view.latest ? undefined : "Export them from the place (maps:manage)."} /> : null}
 			</ScrollView>
 		);
 	}
@@ -187,7 +188,7 @@ function ExportCard({
 			)}
 			{pv.note ? <Txt variant="small">{pv.note}</Txt> : null}
 			{latest?.truncated ? <Txt color={p.warning}>The place has more parts than one export takes: some are missing.</Txt> : null}
-			{latest?.unmatched.length ? <Txt variant="small">No model found for: {latest.unmatched.join(", ")}. Owners can set a model path below (Alignment), then export again.</Txt> : null}
+			{latest?.unmatched.length ? <Txt variant="small">No model found for: {latest.unmatched.join(", ")}. With maps:manage, set a model path below (Alignment), then export again.</Txt> : null}
 			{latest?.notes.map((n) => (
 				<Txt key={n} variant="small">
 					{n}
@@ -434,7 +435,7 @@ function AlignmentCard({ backendId, map, view, canEdit }: { backendId: string; m
 				) : null}
 				{canEdit ? (
 					<View style={{ gap: space.sm, borderTopWidth: 1, borderTopColor: p.border, paddingTop: space.sm }}>
-						<Txt variant="label">Override (owners)</Txt>
+						<Txt variant="label">Override (maps:manage)</Txt>
 						<Field value={path} onChangeText={setPath} placeholder="Model path, e.g. ReplicatedStorage.assets.maps.Mall" accessibilityLabel="Model path" />
 						<View style={{ flexDirection: "row", gap: 6 }}>
 							{["x", "y", "z"].map((axis, i) => (

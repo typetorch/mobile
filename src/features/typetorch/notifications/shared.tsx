@@ -113,7 +113,7 @@ export type HealthLevel = "ok" | "warn" | "error";
 /** The status line: stopped / paused / dry run / normal, then today's sends, the open rate and the next-day return. */
 export function healthSentence(status: NotifyStatus | undefined, funnel: NotifyFunnelResult | undefined, now = Date.now()): { level: HealthLevel; lead: string; rest: string } {
 	const lead = !status
-		? "Sending status is for owners."
+		? "Sending status needs the notify:manage permission."
 		: status.haltedAll
 			? "Every send stopped: Roblox refused the Open Cloud key."
 			: !status.enabled

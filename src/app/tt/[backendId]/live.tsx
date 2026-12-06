@@ -17,15 +17,16 @@ import { liveDots, useLiveMap, useTicker } from "@/features/maps/live-streams";
 import { LiveMap, type LiveGroup } from "@/features/maps/LiveMap";
 import { TTScreen } from "@/features/typetorch/screen";
 import { plural, shortId } from "@/lib/format";
+import { can } from "@/features/typetorch/roles";
 import { useBackend } from "@/store/accounts";
 import { space, useTheme } from "@/theme";
 
-const LIVE_READ_ONLY_TEXT = "The live map shows players' names and positions: owners only.";
+const LIVE_READ_ONLY_TEXT = "The live map shows players' names and positions: it needs the fleet:debug permission.";
 
 export default function LiveScreen() {
 	return (
 		<TTScreen title="Live map" scroll={false}>
-			{({ backendId, account }) => (account.role === "admin" ? <Live backendId={backendId} /> : <ReadOnly />)}
+			{({ backendId, account }) => (can(account, "fleet:debug") ? <Live backendId={backendId} /> : <ReadOnly />)}
 		</TTScreen>
 	);
 }
@@ -33,7 +34,7 @@ export default function LiveScreen() {
 function ReadOnly() {
 	return (
 		<Card style={{ gap: 4 }}>
-			<Txt variant="h3">Owners only</Txt>
+			<Txt variant="h3">Needs fleet:debug</Txt>
 			<Txt variant="muted">{LIVE_READ_ONLY_TEXT}</Txt>
 		</Card>
 	);
