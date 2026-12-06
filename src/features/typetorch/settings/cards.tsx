@@ -99,7 +99,7 @@ export function unblessedText(unblessed: CentralLoginInfo["unblessed"]): string 
 		return "Admins get full admin on any browser (TYPETORCH_CENTRAL_LOGIN_UNBLESSED=admin): anyone who controls an admin's Roblox account can administer this backend. Set it to viewer or refuse to require a trusted browser.";
 	if (unblessed === "refuse") return "Admins get full admin only on a trusted browser; elsewhere they get no access (TYPETORCH_CENTRAL_LOGIN_UNBLESSED=refuse).";
 	if (unblessed === "viewer" || unblessed === "web") return `Admins get full admin only on a trusted browser; elsewhere they get the viewer role (TYPETORCH_CENTRAL_LOGIN_UNBLESSED=${unblessed}).`;
-	return "Admins get full admin only on a trusted browser, as this backend's TYPETORCH_CENTRAL_LOGIN_UNBLESSED says.";
+	return "This backend doesn't say what an admin gets on a browser that was never trusted (TYPETORCH_CENTRAL_LOGIN_UNBLESSED).";
 }
 
 export function CentralLoginSection({ backendId, info }: { backendId: string; info: CentralLoginInfo | undefined }) {
