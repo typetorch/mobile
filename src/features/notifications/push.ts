@@ -1,6 +1,7 @@
 /**
- * Milestone pushes (docs/PUSH_WATCH_WIDGETS.md): the backend's `ccuMilestone` alert sends "Reached 160 CCU" through
- * Expo's push service to every phone registered for it. Here: the Android channel, the permission, this phone's Expo
+ * Milestone and alert pushes (docs/PUSH_WATCH_WIDGETS.md): the backend's `ccuMilestone` alert sends "Reached 160 CCU"
+ * through Expo's push service to every phone registered for milestones, and alerts meant for phones (a UI regression
+ * after a deploy) to every phone registered for alerts. Here: the Android channel, the permission, this phone's Expo
  * push token, and one registration per backend.
  *
  * A registration belongs to the backend's mobile token, and a token refresh revokes the old one with it, so the app
@@ -18,9 +19,10 @@ import type { BackendAccount } from "@/store/accounts";
 import { storedValue } from "@/features/typetorch/persist";
 
 export const MILESTONE_CHANNEL = "milestones";
+export const ALERT_CHANNEL = "alerts";
 
-/** Per backend: milestones wanted, and the mobile token id the registration was made with. */
-type PushPrefs = Record<string, { on: boolean; tokenId?: string }>;
+/** Per backend: milestones wanted (`on`), alerts wanted, and the mobile token id the registration was made with. */
+type PushPrefs = Record<string, { on: boolean; alerts?: boolean; tokenId?: string }>;
 const prefs = storedValue<PushPrefs>(
 	"push.prefs.v1",
 	{},
@@ -48,6 +50,14 @@ export async function ensureChannels(): Promise<void> {
 		sound: "default",
 		vibrationPattern: [0, 200, 120, 200],
 		lightColor: "#fb7a32",
+	}).catch(() => undefined);
+	await Notifications.setNotificationChannelAsync(ALERT_CHANNEL, {
+		name: "Alerts",
+		description: "A UI problem the latest deploy brought (from recorded sessions)",
+		importance: Notifications.AndroidImportance.HIGH,
+		sound: "default",
+		vibrationPattern: [0, 300, 150, 300],
+		lightColor: "#ef4444",
 	}).catch(() => undefined);
 }
 
@@ -85,16 +95,32 @@ export async function pushToken(): Promise<string> {
 	}
 }
 
-export async function setMilestones(account: BackendAccount, api: Api, on: boolean): Promise<void> {
+/** Milestones and alerts for one backend: one registration carries both; with both off it goes. */
+async function setPush(account: BackendAccount, api: Api, want: { milestones: boolean; alerts: boolean }): Promise<void> {
 	await prefs.load();
-	if (on) {
+	if (want.milestones || want.alerts) {
 		if (!(await askPermission())) throw new Error("Notifications are off for TypeTorch: allow them in the phone's settings.");
-		await api.pushRegister(await pushToken(), true);
-		prefs.set({ ...prefs.get(), [account.id]: { on: true, tokenId: account.tokenId } });
+		try {
+			await api.pushRegister(await pushToken(), want.milestones, want.alerts);
+		} catch (error) {
+			if (want.alerts && error instanceof Error && /milestones \} only|400/.test(error.message)) throw new Error("This backend is too old for alert pushes: update it first.");
+			throw error;
+		}
+		prefs.set({ ...prefs.get(), [account.id]: { on: want.milestones, alerts: want.alerts, tokenId: account.tokenId } });
 	} else {
 		await api.pushUnregister().catch(() => undefined);
-		prefs.set({ ...prefs.get(), [account.id]: { on: false } });
+		prefs.set({ ...prefs.get(), [account.id]: { on: false, alerts: false } });
 	}
+}
+
+export async function setMilestones(account: BackendAccount, api: Api, on: boolean): Promise<void> {
+	await prefs.load();
+	await setPush(account, api, { milestones: on, alerts: !!prefs.get()[account.id]?.alerts });
+}
+
+export async function setAlerts(account: BackendAccount, api: Api, on: boolean): Promise<void> {
+	await prefs.load();
+	await setPush(account, api, { milestones: !!prefs.get()[account.id]?.on, alerts: on });
 }
 
 /** Registers again where the mobile token changed since (a refresh or a new sign-in); quietly, errors kept for later. */
@@ -103,12 +129,12 @@ export async function syncPushRegistrations(backends: BackendAccount[], apiOf: (
 	const all = prefs.get();
 	for (const b of backends) {
 		const p = all[b.id];
-		if (!p?.on || b.signedOut || p.tokenId === b.tokenId) continue;
+		if (!(p?.on || p?.alerts) || b.signedOut || p.tokenId === b.tokenId) continue;
 		const api = apiOf(b.id);
 		if (!api) continue;
 		try {
-			await api.pushRegister(await pushToken(), true);
-			prefs.set({ ...prefs.get(), [b.id]: { on: true, tokenId: b.tokenId } });
+			await api.pushRegister(await pushToken(), !!p.on, !!p.alerts);
+			prefs.set({ ...prefs.get(), [b.id]: { on: !!p.on, alerts: !!p.alerts, tokenId: b.tokenId } });
 		} catch {
 			// the next start tries again
 		}
