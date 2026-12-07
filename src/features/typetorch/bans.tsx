@@ -5,12 +5,12 @@
  * anti-cheat). Owners also see the private reason and who banned; viewers don't. Read only: banning is on the project's
  * Bans screen (Open Cloud with your own sign-in).
  */
-import { useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Linking, Pressable, View } from "react-native";
 
 import { ApiError } from "@/api/backend";
 import type { BanLog, BanState, PlayerBans } from "@/api/tt/types";
-import { Badge, Button, Card, EmptyState, Txt } from "@/components/ui";
+import { Badge, Button, Card, EmptyState, notify, Txt } from "@/components/ui";
 import { Note, QueryState } from "@/features/typetorch/bits";
 import { useTTQuery } from "@/features/typetorch/hooks";
 import { fmtAgo, fmtTime } from "@/lib/format";
@@ -113,10 +113,11 @@ export function BansView({ backendId, pid }: { backendId: string; pid: string })
 	const q = usePlayerBans(backendId, pid);
 	const { api } = useBackend(backendId);
 	const client = useQueryClient();
-	const refresh = async () => {
-		if (!api) return;
-		client.setQueryData(["tt", backendId, "player-bans", pid], await api.playerBans(pid, true));
-	};
+	const refresh = useMutation({
+		mutationFn: () => api!.playerBans(pid, true),
+		onSuccess: (bans) => client.setQueryData(["tt", backendId, "player-bans", pid], bans),
+		onError: (e) => notify("Couldn't refresh the bans", (e as Error).message),
+	});
 	if (q.error instanceof ApiError && q.error.status === 404) return <EmptyState icon="ban-outline" title="Bans need a newer backend" body="Update this TypeTorch backend to see the player's Roblox bans here." />;
 	return (
 		<QueryState q={q} rows={3}>
@@ -132,7 +133,7 @@ export function BansView({ backendId, pid }: { backendId: string; pid: string })
 								<Txt variant="h3" style={{ flex: 1 }}>
 									Now
 								</Txt>
-								<Button title="Refresh" small icon="refresh-outline" onPress={() => void refresh()} />
+								<Button title="Refresh" small icon="refresh-outline" loading={refresh.isPending} disabled={!api} onPress={() => refresh.mutate()} />
 							</View>
 							<Current current={b.current} />
 							<Note>
