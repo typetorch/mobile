@@ -36,6 +36,7 @@ import type {
 	RobloxAcquisition,
 	RobloxProductInfo,
 	RobloxServerLogs,
+	PlayerBans,
 	PlayerProfile,
 	QueryInfo,
 	SavedQuery,
@@ -318,6 +319,8 @@ export function createApi(options: ApiOptions) {
 		identitySummary: (signal?: AbortSignal) => get<{ count: number; backfill: boolean }>("/v1/identity", signal),
 		backfillIdentities: (pageToken?: string, signal?: AbortSignal) => post<BackfillResult>("/v1/identity/backfill", pageToken ? { pageToken } : {}, signal),
 		/** A pid's UserId and its Roblox name, display name and headshot (the backend asks Roblox and caches the answer). */
+		/** The player's Roblox bans: current and history (owners also get private reasons and who banned). 404 on older backends. */
+		playerBans: (pid: string, fresh = false, signal?: AbortSignal) => get<PlayerBans>(`/v1/players/${encodeURIComponent(pid)}/bans${fresh ? "?fresh=1" : ""}`, signal),
 		playerProfile: (pid: string, signal?: AbortSignal) => get<PlayerProfile>(`/v1/identity/${encodeURIComponent(pid)}/profile`, signal),
 		/** Live CCU, servers, today's peak, the last `minutes` per minute and the last hour's sessions (docs/PUSH_WATCH_WIDGETS.md). */
 		mobileLive: (minutes = 30, signal?: AbortSignal) => get<MobileLive>(`/v1/mobile/live${qs({ minutes })}`, signal),
