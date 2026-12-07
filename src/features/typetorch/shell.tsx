@@ -28,7 +28,7 @@ import { radius, space, useTheme } from "@/theme";
 
 import { DEFAULT_RANGE, RANGE_LABELS, RANGE_PRESETS, setTTFilters, currentTTFilters, type FilterState } from "./filters";
 import { useTTQuery } from "./hooks";
-import { pageHref, TT_GROUPS, TT_PAGES } from "./pages";
+import { canSeePage, pageHref, TT_GROUPS, TT_PAGES } from "./pages";
 import { readStoredJson, writeStored } from "./persist";
 import { Sheet } from "./sheet";
 import { toAppLink, useViewLink, type ViewLinkRegistry } from "./view-link";
@@ -148,7 +148,8 @@ export interface CommandContext {
 	pageKey: string;
 	/** The page's own route param (a player's pid). */
 	pid?: string | undefined;
-	admin: boolean;
+	/** What the account may do (pages it can't open are left out). */
+	access: Pick<BackendAccount, "role" | "permissions">;
 	filtersOn: boolean;
 	navigate(to: string): void;
 	setFilters(patch: Partial<FilterState>): void;
@@ -203,7 +204,7 @@ export function builtinCommands(): Command[] {
 		group: "Pages",
 		icon: x.icon,
 		keywords: ["go", "open", "page", x.key, groupLabel.get(x.group) ?? "", x.description].filter(Boolean),
-		when: (ctx) => !x.adminOnly || ctx.admin,
+		when: (ctx) => canSeePage(x, ctx.access),
 		run: (ctx) => ctx.navigate(pageHref(ctx.backendId, x.key)),
 	}));
 	const ranges: Command[] = RANGE_PRESETS.map((range) => ({
@@ -338,7 +339,7 @@ export function CommandPalette({ account, registry }: { account: BackendAccount;
 		backendId,
 		pageKey,
 		pid: pageKey === "player" && parts[4] ? decodeURIComponent(parts[4]) : undefined,
-		admin: account.role === "admin",
+		access: account,
 		filtersOn: !NO_FILTERS.has(pageKey),
 		navigate: (to) => router.push(to as never),
 		setFilters: (patch) => setTTFilters(backendId, { ...currentTTFilters(backendId), ...patch }),

@@ -12,9 +12,10 @@ import { Pressable, View } from "react-native";
 
 import { change } from "@/api/tt/benchmarks";
 import { recentlyBusy } from "@/api/tt/migrate";
-import type { DiskStatus, StoragePart, StorageReport } from "@/api/tt/types";
+import type { DiskStatus, Permission, StoragePart, StorageReport } from "@/api/tt/types";
 import { Txt } from "@/components/ui";
 import { fmtAgo, fmtBytes, fmtInt, fmtPct } from "@/lib/format";
+import { can } from "@/features/typetorch/roles";
 import { useBackend } from "@/store/accounts";
 import { space, useTheme, type Palette } from "@/theme";
 
@@ -23,15 +24,16 @@ import { ChangeChip, Panel, QueryState } from "./bits";
 import { useTTQuery } from "./hooks";
 import { DataTable, type DataColumn } from "./table";
 
-function useOwner(backendId: string): boolean {
-	return useBackend(backendId).account?.role === "admin";
+/** Whether this backend's session holds the permission (plans/38; an older backend: the admin role). */
+function useCan(backendId: string, permission: Permission): boolean {
+	return can(useBackend(backendId).account, permission);
 }
 
 export const BUSY_STATS_KEY = ["backend-stats-busy"] as const;
 
 export function IngestBusyNote({ backendId }: { backendId: string }) {
 	const p = useTheme();
-	const owner = useOwner(backendId);
+	const owner = useCan(backendId, "data:manage");
 	const q = useTTQuery(backendId, BUSY_STATS_KEY, (api, signal) => api.backendStats("1m", signal), { enabled: owner, refetchInterval: 30_000, staleTime: 15_000, retry: false });
 	if (!owner || !q.data || !recentlyBusy(q.data.ingest, q.data.now)) return null;
 	return (
@@ -153,7 +155,7 @@ function StorageBody({ r }: { r: StorageReport }) {
 }
 
 export function StorageCard({ backendId }: { backendId: string }) {
-	const owner = useOwner(backendId);
+	const owner = useCan(backendId, "sensitive:read");
 	const q = useTTQuery(backendId, ["storage"], (api, signal) => api.storage(signal), { enabled: owner, refetchInterval: 30_000 });
 	if (!owner) return null;
 	return (

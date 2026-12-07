@@ -21,7 +21,7 @@ import { Badge, Button, Card, confirm, Dot, ErrorState, Field, KV, List, notify,
 import { CountryCode, countryCounts, GeoCredit, HealthBadge, LocationLabel, locationText, networkText, placeText, type CountryCount } from "@/features/typetorch/fleet-bits";
 import { useTTQuery } from "@/features/typetorch/hooks";
 import { streamLabel, useFleetStream } from "@/features/typetorch/live-feeds";
-import { isOwner, isReadOnly } from "@/features/typetorch/roles";
+import { can } from "@/features/typetorch/roles";
 import { TTScreen } from "@/features/typetorch/screen";
 import { Sheet, SheetItem } from "@/features/typetorch/sheet";
 import { DataTable, type DataColumn } from "@/features/typetorch/table";
@@ -463,7 +463,8 @@ function AlertsSection({
 }) {
 	const { api } = useBackend(backendId);
 	const queryClient = useQueryClient();
-	const owner = isOwner(account);
+	// Acknowledging alerts: settings:write (plans/38).
+	const owner = can(account, "settings:write");
 	const [picked, setPicked] = useState<Set<number> | null>(null);
 	const [progress, setProgress] = useState<string | null>(null);
 	const open = (alerts.data ?? []).filter((a) => !a.acked);
@@ -555,7 +556,8 @@ function AlertsSection({
 }
 
 function Fleet({ backendId, account }: { backendId: string; account: BackendAccount }) {
-	const readOnly = isReadOnly(account);
+	// Server IPs are owner-only details (sensitive:read).
+	const readOnly = !can(account, "sensitive:read");
 	const [branch, setBranch] = usePageParam("branch", "");
 	const [text, setText] = useState(branch);
 	useEffect(() => setText(branch), [branch]);
@@ -641,7 +643,7 @@ function Fleet({ backendId, account }: { backendId: string; account: BackendAcco
 			</Section>
 
 			<AlertsSection backendId={backendId} account={account} alerts={alerts} onOpen={setOpenAlert} />
-			<AlertSheet backendId={backendId} alert={openAlert} owner={isOwner(account)} onClose={() => setOpenAlert(null)} />
+			<AlertSheet backendId={backendId} alert={openAlert} owner={can(account, "settings:write")} onClose={() => setOpenAlert(null)} />
 
 			<Section title="Recently gone">
 				<Txt variant="small">Servers that closed or stopped sending heartbeats, the most recent first (kept 30 days): their pages show what happened.</Txt>

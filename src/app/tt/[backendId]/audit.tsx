@@ -15,6 +15,7 @@ import { Sheet } from "@/features/typetorch/sheet";
 import { DataTable, type DataColumn } from "@/features/typetorch/table";
 import { usePageParams } from "@/features/typetorch/view-link";
 import { compactJson, fmtAgo, fmtInt, fmtTime } from "@/lib/format";
+import { can } from "@/features/typetorch/roles";
 import { useBackend } from "@/store/accounts";
 import { space, useTheme, type Tone } from "@/theme";
 
@@ -48,8 +49,11 @@ function auditSummary(e: Pick<AuditEntry, "action" | "details">): string {
 	return compactJson(d, 240);
 }
 
+/** The entry's deprecated role, in today's words: the old read-only "web" is the viewer role. */
+const roleLabel = (role: string) => (role === "web" ? "viewer" : role);
+
 export default function AuditScreen() {
-	return <TTScreen title="Audit log">{({ backendId, account }) => (account.role === "admin" ? <Audit backendId={backendId} /> : <EmptyState icon="lock-closed-outline" title="Owners only" body="The audit log is for the backend's owners (the admin role)." />)}</TTScreen>;
+	return <TTScreen title="Audit log">{({ backendId, account }) => (can(account, "sensitive:read") ? <Audit backendId={backendId} /> : <EmptyState icon="lock-closed-outline" title="Needs sensitive:read" body="The audit log needs the sensitive:read permission (the admin role has it)." />)}</TTScreen>;
 }
 
 function Audit({ backendId }: { backendId: string }) {
@@ -79,7 +83,7 @@ function Audit({ backendId }: { backendId: string }) {
 	const any = !!(filters.actor || filters.action || filters.outcome);
 	return (
 		<>
-			<Note>Who did what on the admin side: sign-ins, settings, owners and viewers, trusted browsers, alert acks, erasure, backups.{keepDays ? ` Kept ${fmtInt(keepDays)} days.` : ""} Secrets are never recorded.</Note>
+			<Note>Who did what on the admin side: sign-ins, settings, users, roles and API keys, trusted browsers, alert acks, erasure, backups.{keepDays ? ` Kept ${fmtInt(keepDays)} days.` : ""} Secrets are never recorded.</Note>
 			<Txt variant="label">Actor</Txt>
 			<Chips options={withCurrent((facets?.actors ?? []).map((a) => ({ value: a.actor, label: `${a.actor} (${fmtInt(a.entries)})` })), filters.actor)} value={filters.actor ?? ""} onChange={(v) => set("actor", v)} />
 			<Txt variant="label">Action</Txt>
@@ -113,7 +117,7 @@ function Audit({ backendId }: { backendId: string }) {
 const AUDIT_COLUMNS: DataColumn<AuditEntry>[] = [
 	{ id: "at", header: "When", type: "date", width: 110, accessor: (e) => e.at, format: (_v, e) => fmtAgo(e.at), exportValue: (e) => e.at, searchText: (e) => fmtTime(e.at) },
 	{ id: "actor", header: "Actor", type: "enum", width: 170, accessor: (e) => e.actor },
-	{ id: "role", header: "Role", type: "enum", width: 70, accessor: (e) => e.role, defaultHidden: true },
+	{ id: "role", header: "Role", type: "enum", width: 70, accessor: (e) => roleLabel(e.role), defaultHidden: true },
 	{ id: "via", header: "Via", type: "enum", width: 80, accessor: (e) => e.via, defaultHidden: true },
 	{ id: "action", header: "Action", type: "enum", width: 150, mono: true, accessor: (e) => e.action },
 	{ id: "outcome", header: "Outcome", type: "enum", width: 90, order: ["failed", "refused", "ok"], accessor: (e) => e.outcome, cell: (e) => <Badge label={`${e.outcome}${e.status && e.status >= 400 ? ` ${e.status}` : ""}`} tone={OUTCOME_TONE[e.outcome]} /> },
@@ -137,7 +141,7 @@ function Entry({ e }: { e: AuditEntry }) {
 			</View>
 			<Txt variant="small" numberOfLines={open ? undefined : 1}>
 				{e.actor}
-				{e.role !== "none" ? ` (${e.role}${e.via === "bearer" ? ", CLI token / app" : e.via === "cookie" ? ", explorer" : ""})` : ""} · {fmtAgo(e.at)}
+				{e.role !== "none" ? ` (${roleLabel(e.role)}${e.via === "bearer" ? ", CLI token / app" : e.via === "cookie" ? ", explorer" : ""})` : ""} · {fmtAgo(e.at)}
 				{e.ip ? ` · ${e.ip}` : ""}
 			</Txt>
 			{summary ? (

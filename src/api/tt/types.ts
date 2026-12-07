@@ -2135,17 +2135,59 @@ export interface DiskStatus {
 
 // Sign-in (GET /v1/auth/check) -----------------------------------------------------------------------------------------
 
-/** Who is signed in: the admin token, or a Roblox owner or viewer. */
+/** Who is signed in: the admin token, or a Roblox user (one of the backend's users). */
 export type AuthUser = { kind: "token" } | { kind: "roblox"; userId: number; name: string; displayName?: string; avatar?: string; login?: "typetorch.dev" };
 
-/** "admin" reads and manages; "web" is read-only (a Roblox viewer); "game" is the API key (no explorer). */
+/**
+ * DEPRECATED (plans/38: `permissions` and `roles` decide): "admin" holds every permission; "web" what the viewer role holds
+ * on a backend from before permissions; "game" is the fleet key (no explorer).
+ */
 export type AuthRole = "admin" | "web" | "game";
+
+/** A backend permission (plans/38, the backend's server/permissions.ts). A newer backend may name others: kept as strings. */
+export type Permission =
+	| "ingest:write"
+	| "identity:resolve"
+	| "players:read"
+	| "explorer:read"
+	| "analytics:sql"
+	| "sensitive:read"
+	| "settings:write"
+	| "experiments:write"
+	| "notify:manage"
+	| "maps:manage"
+	| "queries:write"
+	| "fleet:debug"
+	| "data:manage"
+	| "access:manage";
+
+/** What each permission allows, in plain words (the backend's PERMISSION_INFO). */
+export const PERMISSION_INFO: Record<Permission, string> = {
+	"ingest:write": "Send game data (what game servers do).",
+	"identity:resolve": "Look up which Roblox UserId a player id belongs to, and back.",
+	"players:read": "Read one player's support rows by Roblox UserId.",
+	"explorer:read": "See the dashboard: analytics, recordings, errors, servers, maps, experiments, live events.",
+	"analytics:sql": "Run read-only SQL on the analytics tables (Query, saved-query runs).",
+	"sensitive:read": "See sensitive details: server IPs, private ban reasons, per-player notification views, settings, storage, the audit log.",
+	"settings:write": "Change the runtime settings, alert rules, error drop rules; acknowledge alerts.",
+	"experiments:write": "Change experiments and schedule or cancel live events.",
+	"notify:manage": "Run push notifications: config, kinds, keys, test sends and sends.",
+	"maps:manage": "Export maps and animations, override map geometry.",
+	"queries:write": "Create, edit and delete saved queries.",
+	"fleet:debug": "Debug game servers: watch one, send it commands, its streams and the live map.",
+	"data:manage": "Manage the data: erasure, backfill, exports, backups, the migration, backend stats.",
+	"access:manage": "Manage who gets in: users, roles, API keys, trusted browsers, other people's app sessions.",
+};
 
 export interface AuthInfo {
 	ok: true;
 	role: AuthRole;
 	/** "cookie" = an explorer session; "bearer" = a token in the request (the dev proxy adds one). */
 	via: "bearer" | "cookie";
+	/** Plans/38: what the caller may do (absent on a backend from before permissions: the deprecated role decides). */
+	permissions?: string[];
+	/** Plans/38: the caller's roles (admin, viewer, analyst, custom ones). */
+	roles?: string[];
 	user?: AuthUser;
 	version?: string;
 	/** The TypeTorch Dashboard (the typetorch.dev broker's origin), while Sign in with typetorch.dev is on. */
@@ -2182,8 +2224,11 @@ export interface CentralLoginInfo {
 	on: boolean;
 	issuer?: string;
 	fingerprint?: string;
-	/** TYPETORCH_CENTRAL_LOGIN_UNBLESSED: admin (the default: no trusted browser needed), web (read-only) or refuse. */
-	unblessed?: "admin" | "web" | "refuse";
+	/**
+	 * TYPETORCH_CENTRAL_LOGIN_UNBLESSED, for a sign-in on a browser that was never trusted: viewer (the default now: the
+	 * viewer role), admin (no trusted browser needed) or refuse. Older backends say web for viewer (and default to admin).
+	 */
+	unblessed?: "viewer" | "admin" | "web" | "refuse";
 	blessKeys?: number;
 }
 

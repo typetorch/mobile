@@ -12,6 +12,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { ScrollView, View } from "react-native";
 
+import { can } from "@/features/typetorch/roles";
 import { useBackend } from "@/store/accounts";
 import { compactJson, fmtAgo, fmtInt, fmtMinutes, fmtNum, fmtPct } from "@/lib/format";
 import {
@@ -63,7 +64,7 @@ export function signedText(s: SignedView): string {
 }
 
 export default function LiveEventsScreen() {
-	return <TTScreen title="Live events">{({ backendId, account }) => <LiveEvents backendId={backendId} canEdit={account.role === "admin"} />}</TTScreen>;
+	return <TTScreen title="Live events">{({ backendId, account }) => <LiveEvents backendId={backendId} canEdit={can(account, "experiments:write")} />}</TTScreen>;
 }
 
 function LiveEvents({ backendId, canEdit }: { backendId: string; canEdit: boolean }) {
@@ -180,7 +181,7 @@ function SigningCard({ view, canEdit, refreshing, onRefresh }: { view: LiveEvent
 		<Callout tone="warning" title="Sign the schedule: servers don't have the latest changes">
 			<View style={{ gap: space.sm }}>
 				<Txt variant="small">
-					The backend can't sign (it never holds the game's key). {canEdit ? "Run this where your signing keys are" : "An owner runs this where the signing keys are"}; servers pick it up within seconds and then switch each event on and off at its times on their own, even if the backend is down. {signedText(view.signed)}
+					The backend can't sign (it never holds the game's key). {canEdit ? "Run this where your signing keys are" : "Someone with experiments:write runs this where the signing keys are"}; servers pick it up within seconds and then switch each event on and off at its times on their own, even if the backend is down. {signedText(view.signed)}
 				</Txt>
 				{canEdit ? (
 					<>

@@ -9,6 +9,7 @@ import { View } from "react-native";
 
 import { historyBannerText } from "@/api/tt/migrate";
 import { Icon, Txt } from "@/components/ui";
+import { can } from "@/features/typetorch/roles";
 import { useBackend } from "@/store/accounts";
 import { radius, space, useTheme } from "@/theme";
 
@@ -18,7 +19,7 @@ export const MIGRATE_KEY = ["admin-migrate"] as const;
 
 export function HistoryImportingBanner({ backendId }: { backendId: string }) {
 	const p = useTheme();
-	const owner = useBackend(backendId).account?.role === "admin";
+	const owner = can(useBackend(backendId).account, "data:manage");
 	const q = useTTQuery(backendId, MIGRATE_KEY, (api, signal) => api.migrateStatus(signal), { enabled: owner, retry: false, staleTime: 60_000 });
 	const text = !owner || q.isError ? null : historyBannerText(q.data);
 	if (!text) return null;

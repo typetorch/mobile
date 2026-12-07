@@ -17,6 +17,7 @@ import { useTTQuery } from "@/features/typetorch/hooks";
 import { chartMarks, DeployMarksToggle, MarkList, useDeployMarks, useMarkCard } from "@/features/typetorch/marks";
 import { TTScreen } from "@/features/typetorch/screen";
 import { fmtBytes, fmtDuration, fmtInt, fmtNum, fmtTime } from "@/lib/format";
+import { can } from "@/features/typetorch/roles";
 import { useTheme } from "@/theme";
 
 const WINDOWS: { value: StatsWindow; label: string }[] = [
@@ -96,7 +97,7 @@ function timeline(stats: Pick<BackendStats, "now" | "seconds" | "minutes">, hist
 }
 
 export default function BackendStatsScreen() {
-	return <TTScreen title="Backend stats">{({ backendId, account }) => (account.role === "admin" ? <Stats backendId={backendId} /> : <EmptyState icon="lock-closed-outline" title="Owners only" body="Backend stats are for the backend's owners (the admin role)." />)}</TTScreen>;
+	return <TTScreen title="Backend stats">{({ backendId, account }) => (can(account, "data:manage") ? <Stats backendId={backendId} /> : <EmptyState icon="lock-closed-outline" title="Needs data:manage" body="Backend stats need the data:manage permission (the admin role has it)." />)}</TTScreen>;
 }
 
 function Stats({ backendId }: { backendId: string }) {

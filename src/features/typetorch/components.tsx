@@ -15,11 +15,13 @@ import { compact, fmtAgo, fmtInt, fmtMinutes, fmtNum } from "@/lib/format";
 import { useAccounts, useBackend, type BackendAccount } from "@/store/accounts";
 import { useTheme } from "@/theme";
 
+import { AUTH_CHECK_KEY } from "./access";
 import { ChangeChip } from "./bits";
 import { dayRange, useTTQuery } from "./hooks";
 import { chartMarks, DeployMarksToggle, useDeployMarks, useMarkCard } from "./marks";
 import { OverviewAnalytics } from "./overview";
 import { pageHref, visiblePages } from "./pages";
+import { accessLabel, accessTone } from "./roles";
 import { PlaceCard } from "./shell";
 
 export function SignedOutNotice({ account }: { account: BackendAccount }) {
@@ -38,7 +40,7 @@ export function SignedOutNotice({ account }: { account: BackendAccount }) {
 }
 
 export function BackendHeader({ account }: { account: BackendAccount }) {
-	const check = useTTQuery(account.id, ["check"], (api, signal) => api.authCheck(signal), { staleTime: 60_000 });
+	const check = useTTQuery(account.id, AUTH_CHECK_KEY, (api, signal) => api.authCheck(signal), { staleTime: 60_000 });
 	const user = check.data?.user ?? account.user;
 	const who = user && user.kind === "roblox" ? `@${user.name}` : user ? "token" : "–";
 	return (
@@ -49,7 +51,7 @@ export function BackendHeader({ account }: { account: BackendAccount }) {
 					<Txt variant="h3" numberOfLines={1} style={{ flex: 1 }}>
 						{account.name}
 					</Txt>
-					<Badge label={check.data?.role ?? account.role} tone={(check.data?.role ?? account.role) === "admin" ? "brand" : "muted"} />
+					<Badge label={accessLabel(account)} tone={accessTone(account)} />
 				</View>
 				<Txt variant="small" numberOfLines={1}>
 					{account.url.replace(/^https?:\/\//, "")} · {who}
@@ -77,9 +79,8 @@ function FindPlayer({ backendId }: { backendId: string }) {
 
 export function PageMenu({ account }: { account: BackendAccount }) {
 	const p = useTheme();
-	const admin = account.role === "admin";
-	// The web's sidebar groups (lib/nav.ts), owner-only pages hidden for the read-only role; Overview is this screen.
-	const groups = visiblePages(admin)
+	// The web's sidebar groups (lib/nav.ts), pages hidden without their permission; Overview is this screen.
+	const groups = visiblePages(account)
 		.map((g) => ({ ...g, pages: g.pages.filter((x) => x.key !== "overview") }))
 		.filter((g) => g.pages.length);
 	return (

@@ -16,11 +16,13 @@
  *        and expired ones)  -> { tokens: [{ id, device, user, role, createdAt, expiresAt, lastUsedAt, revokedAt?,
  *        revokeReason?, current? }], lifetimeDays }
  *   DELETE <backend>/v1/auth/mobile/tokens/<id>  (Bearer)  -> { ok, tokens, lifetimeDays }
- *   POST <backend>/v1/auth/mobile/tokens/revoke-all  (owners)  -> { ok, revoked, tokens, lifetimeDays }: every phone
+ *   POST <backend>/v1/auth/mobile/tokens/revoke-all  (access:manage)  -> { ok, revoked, tokens, lifetimeDays }: every phone
  *        signs out, this one too
  *   SSE streams (/v1/fleet/stream, /v1/live) close once the token is revoked; the reopen's 401 signs the backend out.
  *   GET  <backend>/v1/auth/check -> always game: { universeId|null, label|null }; a 401 says mobileLogin: true|false
- *        (whether browser sign-in exists); with a mobile token: mobile: { id, expiresAt }
+ *        (whether browser sign-in exists); with a mobile token: mobile: { id, expiresAt }. Plans/38 (the same handler
+ *        as /v1/auth/me): permissions: string[], roles: string[] (a token follows its user's current roles, so the app
+ *        re-reads them whenever a backend's screen opens); older backends send only the deprecated role (admin | web).
  *   Any route, dead token: 401 { code: "mobile_token_dead", reason } -> the backend shows as signed out.
  *
  * Redirect URIs: the backend allows typetorch://... only, unless it sets TYPETORCH_MOBILE_DEV_REDIRECTS=on (then
@@ -119,7 +121,7 @@ export const DEV_REDIRECT_HINT =
 
 const SIGN_IN_ERRORS: Record<string, string> = {
 	access_denied: "sign-in was cancelled or refused",
-	not_owner: "this Roblox account isn't an owner of the game",
+	not_owner: "this Roblox account has no access on this backend (a user with access:manage can add it)",
 	not_blessed: "this browser isn't trusted for admin on the backend yet",
 	state: "the sign-in session expired; start again",
 	failed: "the backend couldn't finish the sign-in",
@@ -157,6 +159,22 @@ function toMs(value: unknown): number | null {
 
 function role(value: unknown): AuthRole {
 	return value === "admin" || value === "game" ? value : "web";
+}
+
+export interface Access {
+	role: AuthRole;
+	/** undefined: a backend from before permissions (plans/38): the deprecated role decides. */
+	permissions: string[] | undefined;
+	/** The caller's roles (admin, viewer, custom ones); undefined on a backend from before roles. */
+	roles: string[] | undefined;
+}
+
+const strings = (value: unknown): string[] | undefined => (Array.isArray(value) ? value.filter((v): v is string => typeof v === "string") : undefined);
+
+/** Who the token is on the backend, from GET /v1/auth/check (= /v1/auth/me): the deprecated role, and on newer backends the permissions and roles. */
+export function parseAccess(body: unknown): Access {
+	const b = (body ?? {}) as Record<string, unknown>;
+	return { role: role(b.role), permissions: strings(b.permissions), roles: strings(b.roles) };
 }
 
 /** The token answer, read tolerantly (expiresAt as ms, seconds or ISO). */

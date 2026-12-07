@@ -95,7 +95,7 @@ function churnColumns(backendId: string, withOptin: boolean, muted: string): Dat
 					{
 						id: "optin",
 						header: "Notifications",
-						title: "The notification opt-in the backend learned from Roblox's replies to sends (owners only)",
+						title: "The notification opt-in the backend learned from Roblox's replies to sends (sensitive:read)",
 						type: "enum",
 						width: 100,
 						accessor: (x: ChurnPlayer) => (x.optin ? (OPTIN[x.optin] ?? x.optin) : "Unknown"),

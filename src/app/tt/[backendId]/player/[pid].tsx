@@ -25,7 +25,7 @@ import { GraphControls, GraphPanelBody, isFacet, MermaidButton, PathStrip, Spars
 import { useFlagParam, usePageParam } from "@/features/typetorch/view-link";
 import { useTTQuery } from "@/features/typetorch/hooks";
 import { PlayerView as NotifyPlayerView } from "@/features/typetorch/notifications/player";
-import { isReadOnly } from "@/features/typetorch/roles";
+import { can } from "@/features/typetorch/roles";
 import { TTScreen } from "@/features/typetorch/screen";
 import { fmtAgo, fmtInt, fmtMinutes, fmtNum, fmtTime, plural, shortId } from "@/lib/format";
 import type { ErrorParams } from "@/api/backend";
@@ -80,7 +80,7 @@ function NotificationsView({ backendId, pid }: { backendId: string; pid: string 
 export default function PlayerScreen() {
 	const { pid } = useLocalSearchParams<{ pid: string }>();
 	const id = decodeURIComponent(String(pid ?? ""));
-	return <TTScreen title="Player">{({ backendId, account }) => <Player backendId={backendId} pid={id} owner={!isReadOnly(account)} />}</TTScreen>;
+	return <TTScreen title="Player">{({ backendId, account }) => <Player backendId={backendId} pid={id} owner={can(account, "sensitive:read")} />}</TTScreen>;
 }
 
 function Player({ backendId, pid, owner }: { backendId: string; pid: string; owner: boolean }) {
