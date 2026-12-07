@@ -83,7 +83,7 @@ function Audit({ backendId }: { backendId: string }) {
 	const any = !!(filters.actor || filters.action || filters.outcome);
 	return (
 		<>
-			<Note>Who did what on the admin side: sign-ins, settings, users, roles and API keys, trusted browsers, alert acks, erasure, backups.{keepDays ? ` Kept ${fmtInt(keepDays)} days.` : ""} Secrets are never recorded.</Note>
+			<Note>Who did what on the admin side: sign-ins, settings, users, roles and API keys, alert acks, erasure, backups.{keepDays ? ` Kept ${fmtInt(keepDays)} days.` : ""} Secrets are never recorded.</Note>
 			<Txt variant="label">Actor</Txt>
 			<Chips options={withCurrent((facets?.actors ?? []).map((a) => ({ value: a.actor, label: `${a.actor} (${fmtInt(a.entries)})` })), filters.actor)} value={filters.actor ?? ""} onChange={(v) => set("actor", v)} />
 			<Txt variant="label">Action</Txt>

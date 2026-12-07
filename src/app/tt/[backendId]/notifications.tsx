@@ -135,7 +135,7 @@ function Notifications({ backendId, account }: { backendId: string; account: Bac
 	const queue = useTTAnalytics(backendId, "notify-queue", options, { filters: range, enabled: live });
 	const status = useTTQuery(backendId, NOTIFY_STATUS_KEY, (api, s) => api.notifyStatus(s), { enabled: !readOnly, refetchInterval: 15_000, retry: false });
 	const liveStatus = status.data;
-	// Without notify:manage (or on an untrusted browser) the backend answers 403: the analytics still show.
+	// Without notify:manage the backend answers 403: the analytics still show.
 	const forbidden = status.error instanceof ApiError && (status.error.status === 403 || status.error.status === 401);
 	const owner = !readOnly && !forbidden;
 	const counts = useOptinCounts(backendId, perPlayer);

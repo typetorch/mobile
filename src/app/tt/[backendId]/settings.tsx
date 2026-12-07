@@ -3,7 +3,7 @@
  * owners see every phone's, a viewer their own; revoke one, owners Revoke all, revoked / expired ones on request), the experience it
  * is linked to, the server's health. For owners (the web's Settings page, owner-only there): the runtime settings per
  * group with Save / Undo / Reset to env / Reset all to env, the write-only webhook and Send test alert, the backend
- * alert rules with their last run, Sign in with typetorch.dev (trusted browsers, revoke), Backups and disk (Back up
+ * alert rules with their last run, Sign in with typetorch.dev (on / off, fingerprint), Backups and disk (Back up
  * now, Download backup through the share sheet), Migration (start, pause / resume / cancel, resolve) and Recent
  * changes (features/typetorch/settings/).
  */
@@ -13,6 +13,7 @@ import { useState } from "react";
 import { View } from "react-native";
 
 import { listSessions, refreshFailure, refreshToken, revokeAllSessions, revokeSession } from "@/api/backend-auth";
+import { userLabel } from "@/api/tt/types";
 import { Badge, Button, Card, confirm, ErrorState, Field, KV, List, Row, Section, Segmented, Skeleton, Txt } from "@/components/ui";
 import { useTTQuery } from "@/features/typetorch/hooks";
 import { TTScreen } from "@/features/typetorch/screen";
@@ -73,7 +74,7 @@ function BackendSettings({ account }: { account: BackendAccount }) {
 		<>
 			<Section title="This device">
 				<Card>
-					<KV label="Signed in as" value={user && user.kind === "roblox" ? `@${user.name}` : user ? "admin token" : "–"} />
+					<KV label="Signed in as" value={user ? userLabel(user) : "–"} />
 					<KV label="Access" value={<Badge label={accessLabel(account)} tone={accessTone(account)} />} />
 					<KV label="Token" value={`${fmtDate(account.expiresAt)} (${left} d left)`} />
 					<KV label="Session id" value={account.tokenId || "–"} mono />
@@ -112,14 +113,14 @@ function BackendSettings({ account }: { account: BackendAccount }) {
 				) : !sessions.data ? (
 					<Skeleton height={80} />
 				) : !sessions.data.sessions.length ? (
-					<Txt variant="muted">No phone is signed in. The TypeTorch app signs in with Roblox in the phone's browser, or with the admin token once.</Txt>
+					<Txt variant="muted">No phone is signed in. The TypeTorch app signs in with Roblox in the phone's browser, or with an API key once.</Txt>
 				) : (
 					<List>
 						{[...sessions.data.sessions]
 							.sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0))
 							.map((s) => {
 								const over = !!s.revokedAt || (s.expiresAt !== null && s.expiresAt <= Date.now());
-								const who = s.user ? (s.user.kind === "roblox" ? `@${s.user.name}${s.user.userId ? ` (${s.user.userId})` : ""}${s.user.login === "typetorch.dev" ? " via typetorch.dev" : ""}` : "Admin token") : "";
+								const who = s.user ? (s.user.kind === "roblox" ? `@${s.user.name}${s.user.userId ? ` (${s.user.userId})` : ""}${s.user.login === "typetorch.dev" ? " via typetorch.dev" : ""}` : userLabel(s.user)) : "";
 								const state = s.revokedAt ? `revoked ${fmtAgo(s.revokedAt)}${s.revokeReason ? ` (${s.revokeReason})` : ""}` : over ? `expired ${fmtDate(s.expiresAt)}` : `ends ${fmtDate(s.expiresAt)}`;
 								return (
 									<Row
@@ -166,7 +167,7 @@ function BackendSettings({ account }: { account: BackendAccount }) {
 							if (
 								await confirm(
 									`Revoke all ${n} mobile app ${n === 1 ? "session" : "sessions"}?`,
-									"Every phone signed in to this backend with the TypeTorch app signs out at once, this one included, and has to sign in again. Rotating the admin token doesn't do this for Roblox sign-ins.",
+									"Every phone signed in to this backend with the TypeTorch app signs out at once, this one included, and has to sign in again. Revoking an API key signs out only the phones that signed in with it.",
 									"Revoke all",
 								)
 							)
@@ -212,7 +213,7 @@ function BackendSettings({ account }: { account: BackendAccount }) {
 						<Section title="Runtime settings">
 							<SettingsForm backendId={account.id} data={settings.data} canWrite={can(account, "settings:write")} />
 						</Section>
-						{settings.data.centralLogin && manageAccess ? <CentralLoginSection backendId={account.id} info={settings.data.centralLogin} /> : null}
+						{settings.data.centralLogin && manageAccess ? <CentralLoginSection info={settings.data.centralLogin} /> : null}
 						{can(account, "data:manage") ? (
 							<>
 								<BackupCard backendId={account.id} />

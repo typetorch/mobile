@@ -3,7 +3,7 @@
  * Identity.tsx FindPlayer; lib/commands.ts):
  *
  *   - HealthDot: the server status in every TypeTorch header (GET /healthz every 30 s; "server down" for 502 / 504 /
- *     unreachable, "no admin token" for 503); a tap says what it is.
+ *     unreachable, "not set up" for 503); a tap says what it is.
  *   - PlaceCard: the game's icon, name and live players (GET /v1/place every minute), a tap opens it on roblox.com.
  *   - CommandPalette: the header's search button (the web's Ctrl+K): every page this role may see, the range presets,
  *     Clear filters, Copy link to this view (typetorch:// in Expo Go too), Refresh data, the theme, Sign out (this
@@ -43,7 +43,7 @@ export function useHealth(backendId: string) {
 export function healthText(health: ReturnType<typeof useHealth>): { tone: "good" | "critical" | "muted"; text: string; detail: string } {
 	if (health.error) {
 		const e = health.error;
-		const text = e instanceof ApiError && e.status === 503 ? "no admin token" : e instanceof ApiError && (e.status === 502 || e.status === 504 || e.status === 0) ? "server down" : "error";
+		const text = e instanceof ApiError && e.status === 503 ? "not set up" : e instanceof ApiError && (e.status === 502 || e.status === 504 || e.status === 0) ? "server down" : "error";
 		return { tone: "critical", text, detail: e.message };
 	}
 	if (health.data) {
